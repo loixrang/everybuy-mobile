@@ -80,7 +80,7 @@ sealed interface RecordSaleState {
             _state.value = if (e.code() == 401) RecordSaleState.SessionExpired else RecordSaleState.Failed("The sale screen could not be loaded (${e.code()}).")
         }
         catch (e: java.io.IOException) { _state.value = RecordSaleState.Failed("Couldn’t connect. Check your internet and retry.") }
-        catch (_: Exception) { RecordSaleState.Failed("The sale screen could not be loaded. Try again.") }
+        catch (_: Exception) { _state.value = RecordSaleState.Failed("The sale screen could not be loaded. Try again.") }
     }
 
     fun updateSearch(value: String) {
@@ -168,8 +168,9 @@ sealed interface RecordSaleState {
         val error = validateSaleForSubmit(lines, current.amountPaid, current.customerId)
         if (error != null) { _state.value = current.copy(error = error); return@launch }
         val amountPaid = current.amountPaid.trim().ifBlank { "0" }
-        val method = if (amountPaid.toBigDecimalOrNull() == java.math.BigDecimal.ZERO) "cash" else current.method
-        val reference = if (amountPaid.toBigDecimalOrNull() == java.math.BigDecimal.ZERO) null else current.reference.trim().ifBlank { null }
+        val nothingPaid = amountPaid.toBigDecimalOrNull()?.compareTo(java.math.BigDecimal.ZERO) == 0
+        val method = if (nothingPaid) "cash" else current.method
+        val reference = if (nothingPaid) null else current.reference.trim().ifBlank { null }
         val sortedLines = lines.sortedWith(compareBy({ it.draft.productId }, { it.draft.unit }))
         val key = sortedLines.joinToString("|") { "${it.draft.productId}:${it.draft.unit}:${it.draft.quantity}:${it.draft.unitPrice}" } +
             "|${current.customerId}|$amountPaid|$method|${reference.orEmpty()}"
