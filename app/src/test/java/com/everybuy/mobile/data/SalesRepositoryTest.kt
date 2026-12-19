@@ -12,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SalesRepositoryTest {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
     @Test fun `sales page and detail decode the backend envelopes`() {
         val page = json.decodeFromString<SalesPageDto>(
@@ -28,6 +28,24 @@ class SalesRepositoryTest {
         assertEquals("Bag", sale.items.single().unit)
         assertEquals("transfer", sale.payments.single().method)
         assertNull(sale.payments.single().reference)
+    }
+
+    @Test fun `create sale result decodes backend payload without stockPacks`() {
+        val created = json.decodeFromString<CreateSaleResultDto>(
+            """{"sale":{"id":"s1","saleNumber":"SL-0042","customerId":null,"itemsTotal":"2400.00","requestId":"r1","createdBy":"u1","soldAt":"2026-11-17T10:00:00.000Z"},"items":[{"id":"i1","saleId":"s1","productId":"p1","productName":"Rice","unit":"Pack","quantity":2,"costPerPack":"800.0000","packsPerUnit":1,"unitPrice":"1200.00","lineTotal":"2400.00"}],"payment":[{"id":7,"saleId":"s1","amount":"2400.00","method":"cash","reference":null,"recordedBy":"u1","requestId":"p-req-1","paidAt":"2026-11-17T10:00:00.000Z"}],"updatedProduct":[{"id":"p1"}],"stockMovement":[{"id":"m1","productId":"p1","type":"Sale","changePacks":-2,"supplierId":null,"saleItemId":"i1","requestId":null,"costPerPack":null,"stockTakeItemId":null,"note":null,"createdBy":"u1","createdAt":"2026-11-17T10:00:00.000Z"}],"replayed":false}""",
+        )
+        assertEquals("SL-0042", created.sale.saleNumber)
+        assertEquals("p1", created.updatedProduct.single().id)
+        assertEquals("2400.00", created.payment.single().amount)
+        assertEquals(-2, created.stockMovement.single().changePacks)
+        assertEquals(false, created.replayed)
+
+        val replayed = json.decodeFromString<CreateSaleResultDto>(
+            """{"sale":{"id":"s2","saleNumber":"SL-0043","customerId":"c1","itemsTotal":"1200.00","requestId":"r2","createdBy":"u1","soldAt":"2026-11-17T10:05:00.000Z"},"items":[{"id":"i2","saleId":"s2","productId":"p1","productName":"Rice","unit":"Pack","quantity":1,"costPerPack":null,"packsPerUnit":1,"unitPrice":"1200.00","lineTotal":"1200.00"}],"payment":[],"updatedProduct":[{"id":"p1"}],"stockMovement":[{"id":"m2","productId":"p1","type":"Sale","changePacks":-1,"supplierId":null,"saleItemId":"i2","requestId":null,"costPerPack":null,"stockTakeItemId":null,"note":null,"createdBy":"u1","createdAt":"2026-11-17T10:05:00.000Z"}],"replayed":true}""",
+        )
+        assertEquals(true, replayed.replayed)
+        assertEquals(emptyList<PaymentDto>(), replayed.payment)
+        assertEquals("p1", replayed.updatedProduct.single().id)
     }
 
     @Test fun `create sends the verified request shape`() = runTest {

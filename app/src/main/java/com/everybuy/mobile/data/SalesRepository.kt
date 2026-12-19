@@ -82,11 +82,13 @@ import javax.inject.Singleton
     val payments: List<PaymentDto> = emptyList(),
 )
 
+@Serializable data class SaleUpdatedProductDto(val id: String)
+
 @Serializable data class CreateSaleResultDto(
     val sale: SaleDto,
     val items: List<SaleItemDto> = emptyList(),
     val payment: List<PaymentDto> = emptyList(),
-    val updatedProduct: List<UpdatedProductStockDto> = emptyList(),
+    val updatedProduct: List<SaleUpdatedProductDto> = emptyList(),
     val stockMovement: List<StockMovementDto> = emptyList(),
     val replayed: Boolean = false,
 )
