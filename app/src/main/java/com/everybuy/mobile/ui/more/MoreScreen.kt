@@ -84,7 +84,7 @@ fun MoreBottomSheet(
                 Text(
                     stringResource(R.string.more_title),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                 )
                 androidx.compose.material3.IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))

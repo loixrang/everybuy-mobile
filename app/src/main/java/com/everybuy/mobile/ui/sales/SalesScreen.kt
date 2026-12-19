@@ -341,7 +341,7 @@ private fun SaleRowCard(row: SalesListRowDto, onOpen: () -> Unit) {
                     Text(
                         formatNaira(row.itemsTotal),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
                     )

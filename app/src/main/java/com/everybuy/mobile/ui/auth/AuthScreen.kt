@@ -171,7 +171,7 @@ private fun ConnectingScreen() {
             Text(
                 text = stringResource(R.string.auth_title),
                 style = MaterialTheme.typography.displaySmallEmphasized,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = colors.onPrimaryContainer,
                 modifier = Modifier.padding(top = 24.dp),
                 textAlign = TextAlign.Center,
@@ -281,7 +281,7 @@ private fun SignInScreen(
             Text(
                 text = stringResource(R.string.auth_title),
                 style = MaterialTheme.typography.displaySmallEmphasized,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = colors.onSurface,
                 modifier = Modifier.padding(top = 16.dp),
             )

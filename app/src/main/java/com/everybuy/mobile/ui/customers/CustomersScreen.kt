@@ -50,6 +50,7 @@ import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
+import com.everybuy.mobile.ui.components.TonalBadge
 import com.everybuy.mobile.ui.components.TonalCard
 import com.everybuy.mobile.ui.components.listBottomPadding
 import java.math.BigDecimal
@@ -307,11 +308,9 @@ private fun CustomerSummaryTiles(state: CustomersState.Ready) {
 fun CustomerStatusBadge(active: Boolean) {
     val container = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest
     val content = if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.small) {
-        Text(
-            text = stringResource(if (active) R.string.customers_active else R.string.customers_inactive),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+    TonalBadge(
+        text = stringResource(if (active) R.string.customers_active else R.string.customers_inactive),
+        containerColor = container,
+        contentColor = content,
+    )
 }

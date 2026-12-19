@@ -64,6 +64,7 @@ import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.LoadingPane
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
+import com.everybuy.mobile.ui.components.TonalBadge
 import com.everybuy.mobile.ui.components.TonalCard
 import com.everybuy.mobile.ui.components.listBottomPadding
 import com.everybuy.mobile.ui.components.LocalAppHazeState
@@ -390,7 +391,7 @@ private fun RecentSalesCard(
                             Text(
                                 formatNaira(sale.itemsTotal),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -431,20 +432,11 @@ private fun LowStockRow(name: String, packs: Int, onClick: () -> Unit) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = if (isEmpty) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
+            TonalBadge(
+                text = pluralStringResource(R.plurals.overview_pack_count, packs, packs),
+                containerColor = if (isEmpty) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = if (isEmpty) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-            ) {
-                Text(
-                    pluralStringResource(R.plurals.overview_pack_count, packs, packs),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
+            )
         }
     }
 }
