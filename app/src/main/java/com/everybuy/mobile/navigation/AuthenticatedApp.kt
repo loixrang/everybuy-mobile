@@ -221,7 +221,9 @@ fun AuthenticatedApp(
                             containerColor = Color.Transparent,
                         ) {
                             destinations.forEach { item ->
-                                val selected = destination?.hierarchy?.any { it.route == item.route } == true
+                                val selected = item.route?.let { route ->
+                                    destination?.hierarchy?.any { it.route == route } == true
+                                } ?: false
                                 val isMore = item.route == null
                                 val label = stringResource(item.labelRes)
                                 NavigationBarItem(
