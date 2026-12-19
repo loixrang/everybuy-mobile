@@ -57,7 +57,6 @@ fun GlassModalBottomSheet(
     val crossWindowBlurEnabled = rememberCrossWindowBlurEnabled()
     val glassEnabled = crossWindowBlurEnabled && rememberSystemAnimationsEnabled()
     val scope = rememberCoroutineScope()
-    val borderColor = scheme.outline.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.1f else 0.08f)
     ModalBottomSheet(
         onDismissRequest = {
             scope.launch {
@@ -65,7 +64,7 @@ fun GlassModalBottomSheet(
                 if (!sheetState.isVisible) onDismissRequest()
             }
         },
-        modifier = modifier.border(1.dp, borderColor, SheetShape),
+        modifier = modifier,
         sheetState = sheetState,
         shape = SheetShape,
         containerColor = scheme.surfaceContainer.copy(alpha = if (glassEnabled) GLASS_ALPHA else SOLID_ALPHA),
