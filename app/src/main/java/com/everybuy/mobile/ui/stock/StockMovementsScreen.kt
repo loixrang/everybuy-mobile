@@ -1,8 +1,6 @@
 package com.everybuy.mobile.ui.stock
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,59 +9,63 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
-import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.everybuy.mobile.R
 import com.everybuy.mobile.core.util.formatLagosDateTime
-import com.everybuy.mobile.core.util.matchesSearch
 import com.everybuy.mobile.data.ProductDto
 import com.everybuy.mobile.data.StockMovementDto
 import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
+import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
+import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.LoadingPane
 import com.everybuy.mobile.ui.components.SectionHeader
-import com.everybuy.mobile.ui.components.TonalBadge
-import com.everybuy.mobile.ui.components.TonalCard
-import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.SheetSelect
 import com.everybuy.mobile.ui.components.SheetSelectOption
+import com.everybuy.mobile.ui.components.TonalBadge
+import com.everybuy.mobile.ui.components.TonalCard
+import com.everybuy.mobile.ui.components.listBottomPadding
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private data class MovementFilter(val labelRes: Int, val value: String)
@@ -83,21 +85,20 @@ fun StockMovementsScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onSessionExpired: () -> Unit,
-    onProductSelected: (String) -> Unit,
     onMovementSelected: (String) -> Unit,
     initialProductId: String? = null,
     viewModel: StockMovementsViewModel = hiltViewModel(),
     adjustmentViewModel: StockAdjustmentViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable { mutableStateOf("ALL") }
-    var productFilter by rememberSaveable(initialProductId) {
-        mutableStateOf(initialProductId?.takeIf { it.isNotBlank() } ?: "ALL")
-    }
     var adjustmentOpen by remember { mutableStateOf(false) }
-    var adjustmentProductId by rememberSaveable { mutableStateOf("") }
+    var adjustmentProductId by rememberSaveable { mutableStateOf(initialProductId.orEmpty()) }
     val adjustmentState by adjustmentViewModel.state.collectAsState()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(initialProductId) {
+        viewModel.bootstrap(initialProductId)
+    }
     LaunchedEffect(state) { if (state is StockMovementsState.SessionExpired) onSessionExpired() }
     LaunchedEffect(adjustmentState) {
         when (adjustmentState) {
@@ -117,6 +118,26 @@ fun StockMovementsScreen(
         onOpenSettings = onOpenSettings,
         onBack = onBack,
         onRefresh = viewModel::refresh,
+        floatingActionButton = if (isOwner) {
+            {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        val ready = state as? StockMovementsState.Ready
+                        if (adjustmentProductId.isBlank()) {
+                            adjustmentProductId = ready?.productId?.takeUnless { it == "ALL" }.orEmpty()
+                        }
+                        adjustmentViewModel.reset()
+                        adjustmentOpen = true
+                    },
+                    icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
+                    text = { Text(stringResource(R.string.history_adjust_stock)) },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        } else {
+            null
+        },
     ) { padding ->
         when (val current = state) {
             StockMovementsState.Loading -> LoadingPane(
@@ -133,197 +154,184 @@ fun StockMovementsScreen(
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
             )
             is StockMovementsState.Ready -> {
-                val products = current.products.associateBy { it.id }
-                val filtered by remember(current.movements, current.products, query, type, productFilter) {
-                    derivedStateOf {
-                        current.movements.filter { movement ->
-                            val product = products[movement.productId]
-                            matchesSearch(
-                                listOf(
-                                    movement.id,
-                                    movement.productId,
-                                    product?.name.orEmpty(),
-                                    product?.size.orEmpty(),
-                                    product?.packName.orEmpty(),
-                                    product?.categoryId.orEmpty(),
-                                    product?.brandId.orEmpty(),
-                                    movement.type,
-                                    movement.changePacks.toString(),
-                                    movement.supplierId?.toString().orEmpty(),
-                                    movement.saleItemId.orEmpty(),
-                                    movement.requestId.orEmpty(),
-                                    movement.costPerPack.orEmpty(),
-                                    movement.note.orEmpty(),
-                                    movement.createdBy,
-                                    movement.createdAt,
-                                ).joinToString(" "),
-                                query,
-                            ) &&
-                                (type == "ALL" || movement.type == type) &&
-                                (productFilter == "ALL" || movement.productId == productFilter)
-                        }
+                val products = remember(current.products) { current.products.associateBy { it.id } }
+                val allProductsLabel = stringResource(R.string.history_all_products)
+                val productOptions = remember(current.products, allProductsLabel) {
+                    listOf(
+                        SheetSelectOption("all", "ALL", allProductsLabel),
+                    ) + current.products.map { product ->
+                        SheetSelectOption(product.id, product.id, product.name)
                     }
                 }
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(top = padding.calculateTopPadding()),
+                val visible = current.searchResults
+                val selectedProductLabel = products[current.productId]?.name
+                    ?: stringResource(R.string.history_all_products)
+                val canLoadMore = !current.productScoped &&
+                    current.movements.size < current.total &&
+                    !current.loadingMore &&
+                    current.query.isBlank()
+
+                LoadMoreEffect(
+                    listState = listState,
+                    itemCount = visible.size,
+                    canLoadMore = canLoadMore,
+                    onLoadMore = viewModel::loadMore,
+                )
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = padding.calculateTopPadding() + 4.dp,
+                        bottom = padding.calculateBottomPadding() + listBottomPadding(extra = if (isOwner) 96.dp else 24.dp),
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (isOwner) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(Modifier.weight(1f)) {
-                                SheetSelect(
-                                    label = stringResource(R.string.history_choose_product),
-                                    placeholder = stringResource(R.string.history_choose_product),
-                                    options = current.products.map { product ->
-                                        SheetSelectOption(product.id, product.id, product.name)
+                    item(key = "search") {
+                        ExpressiveSearchField(
+                            value = current.query,
+                            onValueChange = viewModel::setQuery,
+                            placeholder = stringResource(R.string.history_search),
+                        )
+                    }
+                    item(key = "types") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(movementTypes, key = { it.value }) { option ->
+                                FilterChip(
+                                    selected = current.type == option.value,
+                                    onClick = { viewModel.setType(option.value) },
+                                    label = { Text(stringResource(option.labelRes)) },
+                                    leadingIcon = if (current.type == option.value) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                    } else {
+                                        null
                                     },
-                                    selected = adjustmentProductId.takeIf(String::isNotBlank),
-                                    onSelect = { productId -> adjustmentProductId = productId.orEmpty() },
-                                    searchable = current.products.size >= 8,
                                 )
                             }
-                            Button(
-                                onClick = {
-                                    adjustmentViewModel.reset()
-                                    adjustmentOpen = true
-                                },
-                                enabled = adjustmentProductId.isNotBlank(),
-                            ) { Text(stringResource(R.string.history_adjust_stock)) }
                         }
                     }
-                    ExpressiveSearchField(
-                        value = query,
-                        onValueChange = {
-                            query = it
-                        },
-                        placeholder = stringResource(R.string.history_search),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    ) {
-                        items(movementTypes, key = { it.value }) { option ->
-                            FilterChip(
-                                selected = type == option.value,
-                                onClick = { type = option.value },
-                                label = { Text(stringResource(option.labelRes)) },
-                                leadingIcon = if (type == option.value) {
-                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                                } else null,
+                    item(key = "product-filter") {
+                        SheetSelect(
+                            label = stringResource(R.string.history_filter_product),
+                            placeholder = stringResource(R.string.history_all_products),
+                            options = productOptions,
+                            selected = current.productId,
+                            onSelect = { viewModel.setProductId(it ?: "ALL") },
+                            searchable = productOptions.size >= 8,
+                        )
+                    }
+                    item(key = "header") {
+                        val showOfTotal = current.query.isBlank() &&
+                            current.type == "ALL" &&
+                            !current.productScoped
+                        SectionHeader(
+                            title = if (showOfTotal) {
+                                pluralStringResource(
+                                    R.plurals.history_count_of_total,
+                                    current.total,
+                                    visible.size,
+                                    current.total,
+                                )
+                            } else {
+                                pluralStringResource(R.plurals.history_count, visible.size, visible.size)
+                            },
+                            supporting = if (current.productId != "ALL") selectedProductLabel else null,
+                        )
+                    }
+                    if (visible.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyPane(
+                                title = if (current.query.isBlank() && current.type == "ALL" && current.productId == "ALL") {
+                                    stringResource(R.string.history_empty)
+                                } else {
+                                    stringResource(R.string.history_no_matches)
+                                },
+                                body = stringResource(R.string.history_search),
                             )
                         }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SheetSelect(
-                            label = stringResource(R.string.history_all_products),
-                            placeholder = stringResource(R.string.history_all_products),
-                            options = listOf(
-                                SheetSelectOption("all", "ALL", stringResource(R.string.history_all_products)),
-                            ) + current.products.map { product ->
-                                SheetSelectOption(product.id, product.id, product.name)
-                            },
-                            selected = productFilter,
-                            onSelect = { productFilter = it ?: "ALL" },
-                            searchable = current.products.size + 1 >= 8,
-                        )
-                        Text(
-                            text = pluralStringResource(R.plurals.history_count, filtered.size, filtered.size),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (filtered.isEmpty()) {
-                        EmptyPane(
-                            title = if (query.isBlank() && type == "ALL" && productFilter == "ALL") {
-                                stringResource(R.string.history_empty)
-                            } else {
-                                stringResource(R.string.history_no_matches)
-                            },
-                            body = stringResource(R.string.history_search),
-                        )
                     } else {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(filtered, key = { it.id }) { movement ->
-                                MovementCard(
-                                    item = movement,
-                                    productName = products[movement.productId]?.name
-                                        ?: stringResource(R.string.history_unknown_product),
-                                    onProduct = { onProductSelected(movement.productId) },
-                                    onOpen = { onMovementSelected(movement.id) },
-                                    modifier = Modifier.animateItem(),
-                                )
-                            }
-                            if (current.movements.size < current.total) {
-                                item {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                                    ) {
-                                        current.moreError?.let {
-                                            Text(it, color = MaterialTheme.colorScheme.error)
+                        items(visible, key = { it.id }) { movement ->
+                            MovementCard(
+                                item = movement,
+                                productName = products[movement.productId]?.name
+                                    ?: stringResource(R.string.history_unknown_product),
+                                onOpen = { onMovementSelected(movement.id) },
+                            )
+                        }
+                        if (!current.productScoped && current.movements.size < current.total && current.query.isBlank()) {
+                            item(key = "load-more") {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                ) {
+                                    current.moreError?.let {
+                                        Text(it, color = MaterialTheme.colorScheme.error)
+                                        TextButton(onClick = viewModel::loadMore) {
+                                            Text(stringResource(R.string.history_load_more))
                                         }
-                                        Button(
-                                            onClick = { viewModel.loadMore() },
-                                            enabled = !current.loadingMore,
-                                        ) {
-                                            if (current.loadingMore) {
-                                                ExpressiveLoadingIndicator(Modifier.height(16.dp))
-                                            } else {
-                                                Text(stringResource(R.string.history_load_more))
-                                            }
-                                        }
+                                    }
+                                    if (current.loadingMore) {
+                                        ExpressiveLoadingIndicator(Modifier.height(20.dp).padding(8.dp))
                                     }
                                 }
                             }
                         }
                     }
                 }
+
                 if (adjustmentOpen && isOwner) {
-                    val product = current.products.firstOrNull { it.id == adjustmentProductId }
-                    if (product != null) {
-                        StockAdjustmentSheet(
-                            product = product,
-                            state = adjustmentState,
-                            viewModel = adjustmentViewModel,
-                            onDismiss = { adjustmentOpen = false },
-                        )
-                    }
+                    StockAdjustmentSheet(
+                        products = current.products,
+                        productId = adjustmentProductId,
+                        onProductIdChange = { adjustmentProductId = it },
+                        state = adjustmentState,
+                        viewModel = adjustmentViewModel,
+                        onDismiss = { adjustmentOpen = false },
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun LoadMoreEffect(
+    listState: LazyListState,
+    itemCount: Int,
+    canLoadMore: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    LaunchedEffect(listState, itemCount, canLoadMore) {
+        if (!canLoadMore) return@LaunchedEffect
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@snapshotFlow false
+            last >= info.totalItemsCount - 4
+        }
+            .distinctUntilChanged()
+            .collect { nearEnd -> if (nearEnd) onLoadMore() }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StockAdjustmentSheet(
-    product: ProductDto,
+    products: List<ProductDto>,
+    productId: String,
+    onProductIdChange: (String) -> Unit,
     state: StockAdjustmentState,
     viewModel: StockAdjustmentViewModel,
     onDismiss: () -> Unit,
 ) {
-    var direction by rememberSaveable(product.id) { mutableStateOf("Add") }
-    var quantity by rememberSaveable(product.id) { mutableStateOf("") }
-    var note by rememberSaveable(product.id) { mutableStateOf("") }
+    var direction by rememberSaveable(productId) { mutableStateOf("Add") }
+    var quantity by rememberSaveable(productId) { mutableStateOf("") }
+    var note by rememberSaveable(productId) { mutableStateOf("") }
+    val product = products.firstOrNull { it.id == productId }
+    val productOptions = remember(products) {
+        products.map { SheetSelectOption(it.id, it.id, it.name) }
+    }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { state !is StockAdjustmentState.Saving || it != SheetValue.Hidden },
@@ -351,64 +359,78 @@ private fun StockAdjustmentSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
-                text = pluralStringResource(
-                    R.plurals.history_product_available,
-                    product.stockPacks,
-                    product.name,
-                    product.stockPacks,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SheetSelect(
+                label = stringResource(R.string.history_choose_product),
+                placeholder = stringResource(R.string.history_choose_product),
+                options = productOptions,
+                selected = productId.takeIf(String::isNotBlank),
+                onSelect = { id -> onProductIdChange(id.orEmpty()) },
+                searchable = productOptions.size >= 8,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = direction == "Add",
-                    onClick = { direction = "Add" },
-                    label = { Text(stringResource(R.string.history_adjust_add)) },
-                )
-                FilterChip(
-                    selected = direction == "Sub",
-                    onClick = { direction = "Sub" },
-                    label = { Text(stringResource(R.string.history_adjust_remove)) },
-                )
-            }
-            OutlinedTextField(
-                value = quantity,
-                onValueChange = { quantity = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.history_adjust_quantity)) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it.take(500) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.history_adjust_reason)) },
-                supportingText = {
-                    Text(stringResource(R.string.history_adjust_note_support, note.length, 500))
-                },
-                minLines = 3,
-                maxLines = 5,
-                shape = MaterialTheme.shapes.large,
-            )
-            val count = quantity.toIntOrNull()
-            if (count != null && count > 0) {
-                val projected = product.stockPacks.toLong() +
-                    if (direction == "Add") count.toLong() else -count.toLong()
-                val projectedQuantity = projected
-                    .coerceAtLeast(0L)
-                    .coerceAtMost(Int.MAX_VALUE.toLong())
-                    .toInt()
+            if (product != null) {
                 Text(
                     text = pluralStringResource(
-                        R.plurals.history_adjust_projected,
-                        projectedQuantity,
-                        projected,
+                        R.plurals.history_product_available,
+                        product.stockPacks,
+                        product.name,
+                        product.stockPacks,
                     ),
-                    color = if (projected < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = direction == "Add",
+                        onClick = { direction = "Add" },
+                        label = { Text(stringResource(R.string.history_adjust_add)) },
+                    )
+                    FilterChip(
+                        selected = direction == "Sub",
+                        onClick = { direction = "Sub" },
+                        label = { Text(stringResource(R.string.history_adjust_remove)) },
+                    )
+                }
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { quantity = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.history_adjust_quantity)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.history_adjust_reason)) },
+                    supportingText = {
+                        Text(stringResource(R.string.history_adjust_note_support, note.length, 500))
+                    },
+                    minLines = 3,
+                    maxLines = 5,
+                    shape = MaterialTheme.shapes.large,
+                )
+                val count = quantity.toIntOrNull()
+                if (count != null && count > 0) {
+                    val projected = product.stockPacks.toLong() +
+                        if (direction == "Add") count.toLong() else -count.toLong()
+                    val projectedQuantity = projected
+                        .coerceAtLeast(0L)
+                        .coerceAtMost(Int.MAX_VALUE.toLong())
+                        .toInt()
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.history_adjust_projected,
+                            projectedQuantity,
+                            projected,
+                        ),
+                        color = if (projected < 0) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
             }
             if (state is StockAdjustmentState.Failed) {
                 Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -420,8 +442,10 @@ private fun StockAdjustmentSheet(
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.action_cancel)) }
                 Button(
-                    onClick = { viewModel.submit(product, quantity, direction, note) },
-                    enabled = state !is StockAdjustmentState.Saving,
+                    onClick = {
+                        if (product != null) viewModel.submit(product, quantity, direction, note)
+                    },
+                    enabled = state !is StockAdjustmentState.Saving && product != null,
                     modifier = Modifier.weight(1f),
                 ) {
                     if (state is StockAdjustmentState.Saving) {
@@ -439,7 +463,6 @@ private fun StockAdjustmentSheet(
 private fun MovementCard(
     item: StockMovementDto,
     productName: String,
-    onProduct: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -455,24 +478,35 @@ private fun MovementCard(
         }
         else -> item.type
     }
+    val ref = item.note
+        ?.takeIf { it.startsWith("Ref:") || it.startsWith("ST-") || it.startsWith("RC-") || it.startsWith("SL-") }
+        ?.removePrefix("Ref: ")
+        ?: if (item.type == "Sale" && item.saleItemId != null) {
+            "SL-${item.saleItemId.take(6).uppercase()}"
+        } else {
+            item.requestId?.let { "RC-${it.take(6).uppercase()}" }
+        }
+
     TonalCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = formatLagosDateTime(item.createdAt),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = productName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 TonalBadge(
-                    text = "${if (positive) "+" else ""}${item.changePacks} packs",
+                    text = "${if (positive) "+" else ""}${item.changePacks}",
                     containerColor = if (positive) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
@@ -485,21 +519,21 @@ private fun MovementCard(
                     },
                 )
             }
-            TextButton(onClick = onProduct, modifier = Modifier.align(Alignment.Start)) {
-                Text(productName)
-            }
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            val ref = item.note
-                ?.takeIf { it.startsWith("Ref:") || it.startsWith("ST-") || it.startsWith("RC-") || it.startsWith("SL-") }
-                ?.removePrefix("Ref: ")
-                ?: if (item.type == "Sale" && item.saleItemId != null) {
-                    "SL-${item.saleItemId.take(6).uppercase()}"
-                } else {
-                    item.requestId?.let { "RC-${it.take(6).uppercase()}" }
-                }
-            if (!ref.isNullOrBlank()) {
-                Text(ref, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(
+                text = buildString {
+                    append(title)
+                    append(" · ")
+                    append(formatLagosDateTime(item.createdAt))
+                    if (!ref.isNullOrBlank()) {
+                        append(" · ")
+                        append(ref)
+                    }
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

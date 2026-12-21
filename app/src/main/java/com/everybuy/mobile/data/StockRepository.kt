@@ -46,9 +46,8 @@ data class StockAdjustmentMutation(
     suspend fun movements(page: Int): StockMovementsPageDto = api.movements(page = page, limit = 50)
 
     /**
-     * Walks the movement pages the same way the web client does, then keeps the
-     * product's ledger. The backend only paginates, so a product filter has to
-     * be applied after loading.
+     * Walks movement pages then keeps the product's ledger.
+     * The backend only paginates, so product filtering is applied after loading.
      */
     suspend fun movementsForProduct(productId: String, maxPages: Int = 20): List<StockMovementDto> {
         val collected = mutableListOf<StockMovementDto>()
@@ -64,7 +63,7 @@ data class StockAdjustmentMutation(
     }
     suspend fun movement(id: String): StockMovementDto = api.movement(id)
     suspend fun suppliers(): List<SupplierDto> = suppliersApi.suppliers().filter { it.active }
-    suspend fun products(): List<ProductDto> = productsRepository.load().products
+    suspend fun products(): List<ProductDto> = productsRepository.productsOnly()
     suspend fun receive(input: StockAdditionMutation): StockMutationResultDto {
         val body = input.toJson()
         return withIdempotentReplay { api.addStock(body) }
