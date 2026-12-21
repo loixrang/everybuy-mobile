@@ -9,9 +9,10 @@ import kotlinx.coroutines.CancellationException
 @Singleton class ProductsRepository @Inject constructor(private val api: ProductsApi, private val catalogApi: CatalogApi) {
     suspend fun categories(): List<CategoryDto> = catalogApi.categories().filter { it.active }
     suspend fun brands(): List<BrandDto> = catalogApi.brands().filter { it.active }
+    suspend fun productsOnly(): List<ProductDto> = api.products().filter { it.active }
 
     suspend fun load(): ProductInventory = coroutineScope {
-        val products = async { api.products().filter { it.active } }
+        val products = async { productsOnly() }
         val categories = async { optionalList { catalogApi.categories() } }
         val brands = async { optionalList { catalogApi.brands() } }
         ProductInventory(products.await(), categories.await().filter { it.active }, brands.await().filter { it.active })

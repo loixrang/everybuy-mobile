@@ -170,9 +170,14 @@
     <string name="history_adjust_stock">Adjust stock</string>
     <string name="history_choose_product">Choose product</string>
     <string name="history_all_products">All products</string>
+    <string name="history_filter_product">Product</string>
     <plurals name="history_count">
-        <item quantity="one">%1$d movement loaded</item>
-        <item quantity="other">%1$d movements loaded</item>
+        <item quantity="one">%1$d movement</item>
+        <item quantity="other">%1$d movements</item>
+    </plurals>
+    <plurals name="history_count_of_total">
+        <item quantity="one">%1$d of %2$d movement</item>
+        <item quantity="other">%1$d of %2$d movements</item>
     </plurals>
     <string name="history_empty">No stock movements yet.</string>
     <string name="history_no_matches">No movements match these filters.</string>

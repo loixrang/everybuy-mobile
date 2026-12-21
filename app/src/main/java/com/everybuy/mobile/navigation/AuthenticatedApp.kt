@@ -375,7 +375,6 @@ private fun NavGraph(
                 onBack = { navController.popBackStack() },
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
-                onProductSelected = { id -> navController.navigate("inventory/product/$id") },
                 onMovementSelected = { id -> navController.navigate("movements/$id") },
             )
         }
@@ -385,7 +384,6 @@ private fun NavGraph(
                 onBack = { navController.popBackStack() },
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
-                onProductSelected = { id -> navController.navigate("inventory/product/$id") },
                 onMovementSelected = { id -> navController.navigate("movements/$id") },
                 initialProductId = entry.arguments?.getString("productId"),
             )
