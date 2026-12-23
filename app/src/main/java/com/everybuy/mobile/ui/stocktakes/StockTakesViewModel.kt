@@ -29,13 +29,13 @@ sealed interface StockTakesState {
 @HiltViewModel class StockTakesViewModel @Inject constructor(private val repository: StockTakesRepository) : ViewModel() {
     private val _state = MutableStateFlow<StockTakesState>(StockTakesState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private var currentPage = 1
-
-    init { load(1) }
 
     fun load(page: Int) = viewModelScope.launch {
         val target = page.coerceAtLeast(1)
-        _state.value = StockTakesState.Loading
+        if (_state.value is StockTakesState.Ready) _refreshing.value = true else _state.value = StockTakesState.Loading
         try {
             val result = repository.list(target, STOCK_TAKE_PAGE_SIZE)
             currentPage = result.page
@@ -54,6 +54,7 @@ sealed interface StockTakesState {
         }
         catch (e: java.io.IOException) { _state.value = StockTakesState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = StockTakesState.Failed("Stocktakes could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun refresh() = load(currentPage)

@@ -19,6 +19,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.everybuy.mobile.ui.auth.AppFont
 import com.everybuy.mobile.ui.auth.AppTheme
 import com.everybuy.mobile.ui.auth.AuthDeepLink
 import com.everybuy.mobile.ui.auth.AuthScreen
@@ -52,16 +53,19 @@ class MainActivity : ComponentActivity() {
             val viewModel: AuthViewModel = hiltViewModel()
             val state by viewModel.state.collectAsState()
             val theme by viewModel.theme.collectAsState(initial = AppTheme.SYSTEM)
-            EverybuyTheme(theme = theme) {
+            val font by viewModel.font.collectAsState(initial = AppFont.SYSTEM)
+            EverybuyTheme(theme = theme, font = font) {
                 SystemBars(dark = theme.isDark())
                 AuthScreen(
                     state = state,
                     theme = theme,
+                    font = font,
                     signIn = viewModel::signIn,
                     verifyTotp = viewModel::verifyTotp,
                     retrySession = { viewModel.restore() },
                     signOut = { viewModel.signOut() },
                     setTheme = { viewModel.setTheme(it) },
+                    setFont = { viewModel.setFont(it) },
                     deepLink = deepLink,
                     onDeepLinkHandled = {
                         deepLink = null

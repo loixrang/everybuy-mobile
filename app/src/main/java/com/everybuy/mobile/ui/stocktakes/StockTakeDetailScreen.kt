@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +24,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,19 +67,25 @@ import com.everybuy.mobile.data.StockTakeItemDto
     viewModel: StockTakeDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(id) { viewModel.load(id) }
+    RefreshOnResume(id) { viewModel.load(id) }
     LaunchedEffect(state) { if (state is StockTakeDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text("Stocktake") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
     }) { insets ->
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
         when (val current = state) {
-            StockTakeDetailState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            StockTakeDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ExpressiveLoadingIndicator()
                 Text("Loading stocktake…", Modifier.padding(top = 12.dp))
             }
-            StockTakeDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            is StockTakeDetailState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            StockTakeDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+            is StockTakeDetailState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onBack) { Text("Back to stocktakes") }
@@ -92,8 +102,9 @@ import com.everybuy.mobile.data.StockTakeItemDto
                 onFinalize = { pendingAction = "finalize" },
                 onCancel = { pendingAction = "cancel" },
                 onEditProduct = onEditProduct,
-                modifier = Modifier.fillMaxSize().padding(insets),
+                modifier = Modifier.fillMaxSize(),
             )
+        }
         }
     }
     if (pendingAction != null) {
@@ -320,7 +331,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                     OutlinedTextField(
                         value = bags,
                         onValueChange = { value -> bags = value.filter(Char::isDigit); localError = null },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).keyboardScrollIntoView(),
                         label = { Text("Bags") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -328,7 +339,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                     OutlinedTextField(
                         value = loose,
                         onValueChange = { value -> loose = value.filter(Char::isDigit); localError = null },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).keyboardScrollIntoView(),
                         label = { Text("Loose packs") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

@@ -86,7 +86,7 @@ fun ExpressiveSearchField(
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().keyboardScrollIntoView(),
         placeholder = {
             Text(
                 text = placeholder,

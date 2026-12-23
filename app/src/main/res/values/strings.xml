@@ -278,6 +278,12 @@
     <string name="settings_title">Settings</string>
     <string name="settings_theme">Appearance</string>
     <string name="settings_theme_body">Choose how Everybuy looks on this device.</string>
+    <string name="settings_theme_mode">Theme</string>
+    <string name="settings_theme_mode_body">Follow your device or choose a light, dark or AMOLED theme.</string>
+    <string name="settings_font">Font</string>
+    <string name="settings_font_body">Use the Android system font or Poppins throughout the app.</string>
+    <string name="font_system">System</string>
+    <string name="font_poppins">Poppins</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -293,9 +299,11 @@
     <string name="settings_profile_body">Read from your Everybuy account.</string>
     <string name="settings_edit_name">Edit</string>
     <string name="settings_shop">Shop details</string>
+    <string name="settings_shop_card">Shop information</string>
     <string name="settings_shop_body_owner">Shown on receipts and reports. Only owners can change these.</string>
     <string name="settings_shop_body_staff">Only owners can change the shop details.</string>
     <string name="settings_manage">Manage</string>
+    <string name="settings_manage_body">Team, catalog and supplier tools.</string>
     <string name="settings_team">Team</string>
     <string name="settings_team_body">Roles, access and pending invitations</string>
     <string name="settings_catalog">Categories &amp; brands</string>

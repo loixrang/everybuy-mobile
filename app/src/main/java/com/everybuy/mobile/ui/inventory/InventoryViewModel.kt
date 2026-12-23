@@ -27,16 +27,21 @@ sealed interface InventoryState {
 @HiltViewModel class InventoryViewModel @Inject constructor(private val repository: ProductsRepository) : ViewModel() {
     private val _state = MutableStateFlow<InventoryState>(InventoryState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<ProductDto>(viewModelScope)
-    init { refresh() }
+
     fun refresh() = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = InventoryState.Loading
-        _state.value = try { InventoryState.Ready(repository.load()) }
-        catch (e: retrofit2.HttpException) { if (e.code() == 401) InventoryState.Unauthorized else InventoryState.Failed("Inventory could not be loaded (${e.code()}).") }
-        catch (e: java.io.IOException) { InventoryState.Failed("Couldn’t connect. Check your internet and retry.") }
+        if (_state.value is InventoryState.Ready) _refreshing.value = true else _state.value = InventoryState.Loading
+        try {
+            _state.value = InventoryState.Ready(repository.load())
+        } catch (e: retrofit2.HttpException) {
+            _state.value = if (e.code() == 401) InventoryState.Unauthorized else InventoryState.Failed("Inventory could not be loaded (${e.code()}).")
+        } catch (e: java.io.IOException) { _state.value = InventoryState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { InventoryState.Failed("Inventory could not be loaded. Try again.") }
+        catch (e: Exception) { _state.value = InventoryState.Failed("Inventory could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun setQuery(value: String) {

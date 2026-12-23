@@ -26,6 +26,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -80,30 +83,37 @@ import kotlinx.coroutines.launch
     viewModel: CustomerDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(id) { viewModel.load(id) }
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume(id) { viewModel.load(id) }
     LaunchedEffect(state) { if (state is CustomerDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
             title = { Text("Customer statement") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
             actions = { IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit customer") } },
         )
     }) { insets ->
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
         when (val current = state) {
-            CustomerDetailState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CustomerDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ExpressiveLoadingIndicator()
                 Text("Loading statement…", Modifier.padding(top = 12.dp))
             }
-            CustomerDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            CustomerDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CustomerDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+            CustomerDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("Customer not found", style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = onBack) { Text("Back to customers") }
             }
-            is CustomerDetailState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            is CustomerDetailState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { viewModel.load(id) }) { Text("Retry") }
             }
-            is CustomerDetailState.Ready -> CustomerDetailContent(current, viewModel, onOpenSale, Modifier.fillMaxSize().padding(insets))
+            is CustomerDetailState.Ready -> CustomerDetailContent(current, viewModel, onOpenSale, Modifier.fillMaxSize())
+        }
         }
     }
 }
@@ -317,7 +327,6 @@ import kotlinx.coroutines.launch
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f)
-                .imePadding()
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -372,7 +381,7 @@ import kotlinx.coroutines.launch
             OutlinedTextField(
                 amount,
                 { value -> amount = value.filter { it.isDigit() || it == '.' } },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).keyboardScrollIntoView(),
                 label = { Text("Amount (₦)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

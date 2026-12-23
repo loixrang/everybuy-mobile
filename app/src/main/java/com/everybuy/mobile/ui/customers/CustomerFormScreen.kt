@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.customers
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
             else -> Unit
         }
     }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
             title = { Text(if (id == null) "Add customer" else "Edit customer") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
@@ -101,7 +103,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             draft.name,
             { value -> viewModel.updateDraft { it.copy(name = value.take(CUSTOMER_NAME_MAX + 1)) } },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Full name") },
             singleLine = true,
             isError = state.errors["name"] != null,
@@ -110,7 +112,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             draft.phone,
             { value -> viewModel.updateDraft { it.copy(phone = value.take(CUSTOMER_PHONE_MAX + 1)) } },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Phone number (optional)") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -120,7 +122,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             draft.address,
             { value -> viewModel.updateDraft { it.copy(address = value.take(CUSTOMER_ADDRESS_MAX + 1)) } },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Address (optional)") },
             minLines = 1,
             maxLines = 3,
@@ -130,7 +132,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             draft.notes,
             { value -> viewModel.updateDraft { it.copy(notes = value.take(CUSTOMER_NOTES_MAX + 1)) } },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Notes (optional)") },
             placeholder = { Text("Credit terms, contact preferences…") },
             minLines = 2,

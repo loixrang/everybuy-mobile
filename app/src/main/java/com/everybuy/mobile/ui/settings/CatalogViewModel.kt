@@ -34,25 +34,26 @@ enum class CatalogKind(val label: String) { CATEGORIES("category"), BRANDS("bran
 @HiltViewModel class CatalogViewModel @Inject constructor(private val repository: AdminRepository) : ViewModel() {
     private val _state = MutableStateFlow<CatalogState>(CatalogState.Loading)
     val state = _state.asStateFlow()
-
-    init { refresh() }
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
 
     fun refresh() = viewModelScope.launch {
-        _state.value = CatalogState.Loading
-        _state.value = try {
+        if (_state.value is CatalogState.Ready) _refreshing.value = true else _state.value = CatalogState.Loading
+        try {
             val categories = repository.categories()
             val brands = repository.brands()
-            CatalogState.Ready(categories = categories.sortedBy { it.name.lowercase() }, brands = brands.sortedBy { it.name.lowercase() })
+            _state.value = CatalogState.Ready(categories = categories.sortedBy { it.name.lowercase() }, brands = brands.sortedBy { it.name.lowercase() })
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
-            when (e.code()) {
+            _state.value = when (e.code()) {
                 401 -> CatalogState.SessionExpired
                 403 -> CatalogState.Forbidden("Only an owner can manage categories and brands.")
                 else -> CatalogState.Failed("Categories and brands could not be loaded (${e.code()}).")
             }
         }
-        catch (_: java.io.IOException) { CatalogState.Failed("Couldn’t connect. Check your internet and retry.") }
-        catch (_: Exception) { CatalogState.Failed("Categories and brands could not be loaded. Try again.") }
+        catch (_: java.io.IOException) { _state.value = CatalogState.Failed("Couldn’t connect. Check your internet and retry.") }
+        catch (_: Exception) { _state.value = CatalogState.Failed("Categories and brands could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun add(kind: CatalogKind, name: String) {

@@ -29,14 +29,20 @@ sealed interface ProfitReportState {
 @HiltViewModel class MonthlyReportViewModel @Inject constructor(private val repository: ReportsRepository) : ViewModel() {
     private val _state = MutableStateFlow<MonthlyReportState>(MonthlyReportState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+    private var currentMonth: String? = null
+
+    fun refresh() { currentMonth?.let { load(it) } }
 
     fun load(month: String) = viewModelScope.launch {
-        _state.value = MonthlyReportState.Loading
-        if (!isReportMonth(month)) {
-            _state.value = MonthlyReportState.Failed("Choose a valid month in YYYY-MM format.")
-            return@launch
-        }
+        currentMonth = month
+        if (_state.value is MonthlyReportState.Ready) _refreshing.value = true else _state.value = MonthlyReportState.Loading
         try {
+            if (!isReportMonth(month)) {
+                _state.value = MonthlyReportState.Failed("Choose a valid month in YYYY-MM format.")
+                return@launch
+            }
             _state.value = MonthlyReportState.Ready(repository.monthly(month.trim()))
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
@@ -49,20 +55,27 @@ sealed interface ProfitReportState {
         }
         catch (e: java.io.IOException) { _state.value = MonthlyReportState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = MonthlyReportState.Failed("The monthly report could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 }
 
 @HiltViewModel class ProfitReportViewModel @Inject constructor(private val repository: ReportsRepository) : ViewModel() {
     private val _state = MutableStateFlow<ProfitReportState>(ProfitReportState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+    private var currentMonth: String? = null
+
+    fun refresh() { currentMonth?.let { load(it) } }
 
     fun load(month: String) = viewModelScope.launch {
-        _state.value = ProfitReportState.Loading
-        if (!isReportMonth(month)) {
-            _state.value = ProfitReportState.Failed("Choose a valid month in YYYY-MM format.")
-            return@launch
-        }
+        currentMonth = month
+        if (_state.value is ProfitReportState.Ready) _refreshing.value = true else _state.value = ProfitReportState.Loading
         try {
+            if (!isReportMonth(month)) {
+                _state.value = ProfitReportState.Failed("Choose a valid month in YYYY-MM format.")
+                return@launch
+            }
             _state.value = ProfitReportState.Ready(repository.profit(month.trim()))
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
@@ -75,5 +88,6 @@ sealed interface ProfitReportState {
         }
         catch (e: java.io.IOException) { _state.value = ProfitReportState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = ProfitReportState.Failed("The profit report could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 }

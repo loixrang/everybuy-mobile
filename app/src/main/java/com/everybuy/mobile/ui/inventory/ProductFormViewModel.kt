@@ -43,8 +43,7 @@ sealed interface ProductFormState {
             if (id == null) {
                 _state.value = ProductFormState.Ready(ProductDraft(categoryId = categories.firstOrNull()?.id.orEmpty(), brandId = brands.firstOrNull()?.id.orEmpty()), categories, brands, editing = false)
             } else {
-                val details = repository.getById(id) ?: run { _state.value = ProductFormState.Failed("Product not found."); return@launch }
-                val product = details.product
+                val product = repository.product(id) ?: run { _state.value = ProductFormState.Failed("Product not found."); return@launch }
                 initialCostPerPack = product.costPerPack
                 _state.value = ProductFormState.Ready(
                     ProductDraft(

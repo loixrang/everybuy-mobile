@@ -45,9 +45,15 @@ fun saleStatus(sale: SaleDetailDto): String {
 ) : ViewModel() {
     private val _state = MutableStateFlow<SaleDetailState>(SaleDetailState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+    private var saleId: String? = null
+
+    fun refresh() { saleId?.let { load(it) } }
 
     fun load(id: String) = viewModelScope.launch {
-        _state.value = SaleDetailState.Loading
+        saleId = id
+        if (_state.value is SaleDetailState.Ready) _refreshing.value = true else _state.value = SaleDetailState.Loading
         try {
             val sale = repository.detail(id)
             val customer = sale.customerId?.let {
@@ -66,5 +72,6 @@ fun saleStatus(sale: SaleDetailDto): String {
         }
         catch (e: java.io.IOException) { _state.value = SaleDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = SaleDetailState.Failed("This sale could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 }

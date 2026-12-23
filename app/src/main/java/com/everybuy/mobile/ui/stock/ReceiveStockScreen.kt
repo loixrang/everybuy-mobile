@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.stock
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +53,7 @@ import java.math.BigDecimal
     val state by viewModel.state.collectAsState()
     LaunchedEffect(initialProductId) { viewModel.load(initialProductId) }
     LaunchedEffect(state) { if (state is ReceiveStockState.SessionExpired) onSessionExpired() }
-    Scaffold(topBar = { TopAppBar(title = { Text("Receive stock") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
+    Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text("Receive stock") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
         when (val current = state) {
             ReceiveStockState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { ExpressiveLoadingIndicator(); Text("Loading products…", Modifier.padding(top = 12.dp)) }
             ReceiveStockState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
@@ -115,7 +117,7 @@ import java.math.BigDecimal
         ReceiveQuantityField("Loose packs", draft.loosePacks, state.errors["loosePacks"]) { value -> viewModel.updateDraft { it.copy(loosePacks = value) } }
         Text("Total received: $totalPacks packs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         state.errors["quantity"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedTextField(draft.unitCost, { value -> viewModel.updateDraft { it.copy(unitCost = value) } }, Modifier.fillMaxWidth(), label = { Text("Cost per pack (₦)") }, singleLine = true, isError = state.errors.containsKey("unitCost"), supportingText = state.errors["unitCost"]?.let { message -> { Text(message) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(draft.unitCost, { value -> viewModel.updateDraft { it.copy(unitCost = value) } }, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Cost per pack (₦)") }, singleLine = true, isError = state.errors.containsKey("unitCost"), supportingText = state.errors["unitCost"]?.let { message -> { Text(message) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         if (costPreview != null && totalPacks > 0) Text("Receipt cost: ${formatNaira(costPreview)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.errors["unitCost"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = { viewModel.submit() }, modifier = Modifier.fillMaxWidth(), enabled = !state.saving && product != null) {
@@ -126,7 +128,7 @@ import java.math.BigDecimal
 }
 
 @Composable private fun ReceiveQuantityField(label: String, value: String, error: String?, onValue: (String) -> Unit) {
-    OutlinedTextField(value, onValue, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, isError = error != null, supportingText = if (error == null) null else { { Text(error) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+    OutlinedTextField(value, onValue, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text(label) }, singleLine = true, isError = error != null, supportingText = if (error == null) null else { { Text(error) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }
 
 @Composable private fun ReceiptSuccess(state: ReceiveStockState.Success, onBack: () -> Unit, onAgain: () -> Unit) {

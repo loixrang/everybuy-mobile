@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.stocktakes
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.TonalCard
 import com.everybuy.mobile.ui.components.listBottomPadding
 
@@ -60,6 +62,8 @@ fun StockTakesScreen(
     viewModel: StockTakesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume { viewModel.refresh() }
     var createOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state) { if (state is StockTakesState.SessionExpired) onSessionExpired() }
     LaunchedEffect((state as? StockTakesState.Ready)?.createdId) {
@@ -77,6 +81,7 @@ fun StockTakesScreen(
         onOpenSettings = onOpenSettings,
         onBack = onBack,
         onRefresh = viewModel::refresh,
+        isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { createOpen = true },
@@ -274,7 +279,7 @@ private fun CreateStockTakeDialog(
                         localError = null
                         onNameChanged()
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.counts_name)) },
                     placeholder = { Text(stringResource(R.string.counts_name_placeholder)) },
                     singleLine = true,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,26 +52,33 @@ import com.everybuy.mobile.data.SaleItemDto
     viewModel: SaleDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(id) { viewModel.load(id) }
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume(id) { viewModel.load(id) }
     LaunchedEffect(state) { if (state is SaleDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text("Sale details") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
     }) { insets ->
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
         when (val current = state) {
-            SaleDetailState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SaleDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ExpressiveLoadingIndicator()
                 Text("Loading sale…", Modifier.padding(top = 12.dp))
             }
-            SaleDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            SaleDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SaleDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+            SaleDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("Sale not found", style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = onBack) { Text("Back to sales") }
             }
-            is SaleDetailState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            is SaleDetailState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { viewModel.load(id) }) { Text("Retry") }
             }
-            is SaleDetailState.Ready -> SaleDetailContent(current.sale, current.customer, onCustomerSelected, Modifier.fillMaxSize().padding(insets))
+            is SaleDetailState.Ready -> SaleDetailContent(current.sale, current.customer, onCustomerSelected, Modifier.fillMaxSize())
+        }
         }
     }
 }

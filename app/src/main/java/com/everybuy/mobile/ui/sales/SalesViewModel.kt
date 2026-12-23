@@ -44,11 +44,11 @@ sealed interface SalesState {
 @HiltViewModel class SalesViewModel @Inject constructor(private val repository: SalesRepository) : ViewModel() {
     private val _state = MutableStateFlow<SalesState>(SalesState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<SalesListRowDto>(viewModelScope)
     private var currentFilters = SalesFilters()
     private var currentPage = 1
-
-    init { load(1, currentFilters) }
 
     fun refresh() = load(currentPage, currentFilters)
 
@@ -65,7 +65,7 @@ sealed interface SalesState {
 
     private fun load(page: Int, filters: SalesFilters) = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = SalesState.Loading
+        if (_state.value is SalesState.Ready && filters == currentFilters) _refreshing.value = true else _state.value = SalesState.Loading
         try {
             coroutineScope {
                 val sales = async {
@@ -106,6 +106,7 @@ sealed interface SalesState {
         }
         catch (e: java.io.IOException) { _state.value = SalesState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = SalesState.Failed("Sales could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     private fun searchRows(rows: List<SalesListRowDto>, query: String) {

@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.stock
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -59,6 +62,7 @@ import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.SheetSelect
 import com.everybuy.mobile.ui.components.SheetSelectOption
@@ -91,12 +95,13 @@ fun StockMovementsScreen(
     adjustmentViewModel: StockAdjustmentViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     var adjustmentOpen by remember { mutableStateOf(false) }
     var adjustmentProductId by rememberSaveable { mutableStateOf(initialProductId.orEmpty()) }
     val adjustmentState by adjustmentViewModel.state.collectAsState()
     val listState = rememberLazyListState()
 
-    LaunchedEffect(initialProductId) {
+    RefreshOnResume(initialProductId) {
         viewModel.bootstrap(initialProductId)
     }
     LaunchedEffect(state) { if (state is StockMovementsState.SessionExpired) onSessionExpired() }
@@ -118,6 +123,7 @@ fun StockMovementsScreen(
         onOpenSettings = onOpenSettings,
         onBack = onBack,
         onRefresh = viewModel::refresh,
+        isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {
                 ExtendedFloatingActionButton(
@@ -350,6 +356,7 @@ private fun StockAdjustmentSheet(
         Column(
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -392,7 +399,7 @@ private fun StockAdjustmentSheet(
                 OutlinedTextField(
                     value = quantity,
                     onValueChange = { quantity = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.history_adjust_quantity)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.large,
@@ -401,7 +408,7 @@ private fun StockAdjustmentSheet(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it.take(500) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.history_adjust_reason)) },
                     supportingText = {
                         Text(stringResource(R.string.history_adjust_note_support, note.length, 500))

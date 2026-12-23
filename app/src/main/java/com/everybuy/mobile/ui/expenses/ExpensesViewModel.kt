@@ -37,15 +37,15 @@ sealed interface ExpensesState {
 @HiltViewModel class ExpensesViewModel @Inject constructor(private val repository: ExpensesRepository) : ViewModel() {
     private val _state = MutableStateFlow<ExpensesState>(ExpensesState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<ExpenseDto>(viewModelScope)
     private var payloadKey: String? = null
     private var requestId: String? = null
 
-    init { refresh() }
-
     fun refresh() = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = ExpensesState.Loading
+        if (_state.value is ExpensesState.Ready) _refreshing.value = true else _state.value = ExpensesState.Loading
         try {
             _state.value = ExpensesState.Ready(repository.list())
         } catch (e: CancellationException) { throw e }
@@ -58,6 +58,7 @@ sealed interface ExpensesState {
         }
         catch (e: java.io.IOException) { _state.value = ExpensesState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = ExpensesState.Failed("Expenses could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun setQuery(value: String) {

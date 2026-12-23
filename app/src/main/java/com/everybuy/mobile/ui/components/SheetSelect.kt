@@ -76,7 +76,7 @@ fun <T> SheetSelect(
     OutlinedTextField(
         value = valueLabel,
         onValueChange = {},
-        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled) { expanded = true },
+        modifier = Modifier.fillMaxWidth().keyboardScrollIntoView().clickable(enabled = enabled) { expanded = true },
         label = { Text(label) },
         readOnly = true,
         enabled = enabled,

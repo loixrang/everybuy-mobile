@@ -1,5 +1,11 @@
 package com.everybuy.mobile.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -55,8 +62,10 @@ import com.everybuy.mobile.data.AuthUser
 import com.everybuy.mobile.data.CustomerListItemDto
 import com.everybuy.mobile.data.StaffProfile
 import com.everybuy.mobile.ui.audit.AuditScreen
+import com.everybuy.mobile.ui.auth.AppFont
 import com.everybuy.mobile.ui.auth.AppTheme
 import com.everybuy.mobile.ui.components.LocalAppHazeState
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
 import com.everybuy.mobile.ui.components.LocalCycleTheme
 import com.everybuy.mobile.ui.components.LocalOpenSettings
@@ -111,8 +120,10 @@ fun AuthenticatedApp(
     user: AuthUser,
     staff: StaffProfile,
     theme: AppTheme,
+    font: AppFont,
     onSignOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setFont: (AppFont) -> Unit,
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -186,8 +197,10 @@ fun AuthenticatedApp(
                     user = user,
                     staff = staff,
                     theme = theme,
+                    font = font,
                     onSignOut = onSignOut,
                     setTheme = setTheme,
+                    setFont = setFont,
                     modifier = Modifier.weight(1f),
                     onOpenSettings = { navController.navigate("settings") },
                 )
@@ -199,8 +212,10 @@ fun AuthenticatedApp(
                     user = user,
                     staff = staff,
                     theme = theme,
+                    font = font,
                     onSignOut = onSignOut,
                     setTheme = setTheme,
+                    setFont = setFont,
                     modifier = Modifier.fillMaxSize(),
                     onOpenSettings = { navController.navigate("settings") },
                 )
@@ -291,14 +306,35 @@ private fun NavigationRailItems(
     }
 }
 
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenMainTabs(): Boolean =
+    initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
+    if (betweenMainTabs()) fadeIn(tween(180))
+    else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(320)) + fadeIn(tween(220))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition =
+    if (betweenMainTabs()) fadeOut(tween(150))
+    else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(320)) + fadeOut(tween(220))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
+    if (betweenMainTabs()) fadeIn(tween(180))
+    else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(320)) + fadeIn(tween(220))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
+    if (betweenMainTabs()) fadeOut(tween(150))
+    else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(320)) + fadeOut(tween(220))
+
 @Composable
 private fun NavGraph(
     navController: androidx.navigation.NavHostController,
     user: AuthUser,
     staff: StaffProfile,
     theme: AppTheme,
+    font: AppFont,
     onSignOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setFont: (AppFont) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier,
 ) {
@@ -306,6 +342,10 @@ private fun NavGraph(
         navController,
         startDestination = "inventory",
         modifier = modifier.background(MaterialTheme.colorScheme.surface),
+        enterTransition = { enter() },
+        exitTransition = { exit() },
+        popEnterTransition = { popEnter() },
+        popExitTransition = { popExit() },
     ) {
         composable("inventory") {
             InventoryScreen(
@@ -357,6 +397,8 @@ private fun NavGraph(
                 role = staff.role,
                 theme = theme,
                 onThemeChange = setTheme,
+                font = font,
+                onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onBack = { navController.popBackStack() },
                 onOpenTeam = { navController.navigate("settings/team") },
@@ -532,11 +574,7 @@ private fun SaleCustomerRefresh(
 ) {
     val viewModel: CustomersViewModel = hiltViewModel()
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(requestId) {
-        if (viewModel.state.value !is CustomersState.Loading) {
-            viewModel.refresh()
-        }
-    }
+    RefreshOnResume(requestId) { viewModel.refresh() }
     LaunchedEffect(state) {
         when (val current = state) {
             CustomersState.Loading -> onLoading()

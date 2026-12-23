@@ -48,6 +48,7 @@ import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
 import com.everybuy.mobile.ui.components.TonalBadge
@@ -66,6 +67,8 @@ fun CustomersScreen(
     viewModel: CustomersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume { viewModel.refresh() }
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is CustomersState.SessionExpired) onSessionExpired() }
 
@@ -74,6 +77,7 @@ fun CustomersScreen(
         subtitle = userName,
         onOpenSettings = onOpenSettings,
         onRefresh = viewModel::refresh,
+        isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAddCustomer,

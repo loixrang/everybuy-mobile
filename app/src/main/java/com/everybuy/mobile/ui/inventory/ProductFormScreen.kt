@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.inventory
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +52,7 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
         if (state is ProductFormState.Saved) onSaved((state as ProductFormState.Saved).productId)
         if ((state as? ProductFormState.Failed)?.message?.let { "401" in it || "session has expired" in it.lowercase() } == true || (state as? ProductFormState.Ready)?.sessionExpired == true) onSessionExpired()
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(if (id == null) "Add product" else "Edit product") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
+    Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text(if (id == null) "Add product" else "Edit product") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
         when (val current = state) {
             ProductFormState.Loading -> Column(Modifier.fillMaxSize().padding(insets), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { ExpressiveLoadingIndicator(); Text("Loading product setup…", Modifier.padding(top = 12.dp)) }
             is ProductFormState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -111,7 +113,7 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
     OutlinedTextField(
         value = value,
         onValueChange = onValue,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
         label = { Text(label) },
         singleLine = true,
         isError = error != null,

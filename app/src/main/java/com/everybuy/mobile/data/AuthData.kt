@@ -98,7 +98,7 @@ interface ProductsApi {
     @retrofit2.http.GET("products") suspend fun products(@retrofit2.http.Query("page") page: Int = 1, @retrofit2.http.Query("limit") limit: Int = 100): List<ProductDto>
     @retrofit2.http.GET("products/{id}") suspend fun product(@retrofit2.http.Path("id") id: String): List<ProductDto>
     @retrofit2.http.POST("products") suspend fun create(@retrofit2.http.Body body: JsonObject): List<ProductDto>
-    @retrofit2.http.PATCH("products/{id}") suspend fun update(@retrofit2.http.Path("id") id: String, @retrofit2.http.Body body: JsonObject): List<ProductDto>
+    @retrofit2.http.PATCH("products/{id}") suspend fun update(@retrofit2.http.Path("id") id: String, @retrofit2.http.Body body: JsonObject): ProductDto
 }
 @Serializable data class CategoryDto(val id: String, val name: String, val active: Boolean = true)
 @Serializable data class BrandDto(val id: String, val name: String, val active: Boolean = true)

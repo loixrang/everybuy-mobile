@@ -16,6 +16,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.everybuy.mobile.R
+import com.everybuy.mobile.ui.auth.AppFont
 import com.everybuy.mobile.ui.auth.AppTheme
 
 private val Poppins = FontFamily(
@@ -36,6 +38,11 @@ private val Poppins = FontFamily(
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
     Font(R.font.poppins_bold, FontWeight.Bold),
 )
+
+private fun fontFamilyFor(font: AppFont): FontFamily = when (font) {
+    AppFont.SYSTEM -> FontFamily.Default
+    AppFont.POPPINS -> Poppins
+}
 
 /**
  * Material 3 Expressive shape scale. Everything is deliberately rounder than the
@@ -56,46 +63,52 @@ private val BaseTypography = Typography()
 
 val LocalWarningColor = staticCompositionLocalOf { Color(0xFF7A4B00) }
 
-private fun TextStyle.scale(size: TextUnit, weight: FontWeight): TextStyle = copy(
-    fontFamily = Poppins,
+private fun TextStyle.scale(family: FontFamily, size: TextUnit, weight: FontWeight): TextStyle = copy(
+    fontFamily = family,
     fontSize = size,
     fontWeight = weight,
     lineHeight = size * 1.25f,
 )
 
 /** Compact type scale with clear size and weight contrast; system font scaling remains untouched. */
-val EverybuyTypography: Typography = BaseTypography.copy(
-    displayLarge = BaseTypography.displayLarge.scale(32.sp, FontWeight.Bold),
-    displayMedium = BaseTypography.displayMedium.scale(28.sp, FontWeight.Bold),
-    displaySmall = BaseTypography.displaySmall.scale(24.sp, FontWeight.Bold),
-    headlineLarge = BaseTypography.headlineLarge.scale(28.sp, FontWeight.Bold),
-    headlineMedium = BaseTypography.headlineMedium.scale(24.sp, FontWeight.Bold),
-    headlineSmall = BaseTypography.headlineSmall.scale(20.sp, FontWeight.SemiBold),
-    titleLarge = BaseTypography.titleLarge.scale(18.sp, FontWeight.SemiBold),
-    titleMedium = BaseTypography.titleMedium.scale(16.sp, FontWeight.SemiBold),
-    titleSmall = BaseTypography.titleSmall.scale(14.sp, FontWeight.SemiBold),
-    bodyLarge = BaseTypography.bodyLarge.scale(15.sp, FontWeight.Normal),
-    bodyMedium = BaseTypography.bodyMedium.scale(14.sp, FontWeight.Normal),
-    bodySmall = BaseTypography.bodySmall.scale(12.sp, FontWeight.Normal),
-    labelLarge = BaseTypography.labelLarge.scale(13.sp, FontWeight.SemiBold),
-    labelMedium = BaseTypography.labelMedium.scale(12.sp, FontWeight.SemiBold),
-    labelSmall = BaseTypography.labelSmall.scale(12.sp, FontWeight.Normal),
-    displayLargeEmphasized = BaseTypography.displayLargeEmphasized.scale(32.sp, FontWeight.Bold),
-    displayMediumEmphasized = BaseTypography.displayMediumEmphasized.scale(28.sp, FontWeight.Bold),
-    displaySmallEmphasized = BaseTypography.displaySmallEmphasized.scale(24.sp, FontWeight.Bold),
-    headlineLargeEmphasized = BaseTypography.headlineLargeEmphasized.scale(28.sp, FontWeight.Bold),
-    headlineMediumEmphasized = BaseTypography.headlineMediumEmphasized.scale(24.sp, FontWeight.Bold),
-    headlineSmallEmphasized = BaseTypography.headlineSmallEmphasized.scale(20.sp, FontWeight.Bold),
-    titleLargeEmphasized = BaseTypography.titleLargeEmphasized.scale(18.sp, FontWeight.Bold),
-    titleMediumEmphasized = BaseTypography.titleMediumEmphasized.scale(16.sp, FontWeight.Bold),
-    titleSmallEmphasized = BaseTypography.titleSmallEmphasized.scale(14.sp, FontWeight.Bold),
-    bodyLargeEmphasized = BaseTypography.bodyLargeEmphasized.scale(15.sp, FontWeight.SemiBold),
-    bodyMediumEmphasized = BaseTypography.bodyMediumEmphasized.scale(14.sp, FontWeight.SemiBold),
-    bodySmallEmphasized = BaseTypography.bodySmallEmphasized.scale(12.sp, FontWeight.SemiBold),
-    labelLargeEmphasized = BaseTypography.labelLargeEmphasized.scale(13.sp, FontWeight.Bold),
-    labelMediumEmphasized = BaseTypography.labelMediumEmphasized.scale(12.sp, FontWeight.Bold),
-    labelSmallEmphasized = BaseTypography.labelSmallEmphasized.scale(12.sp, FontWeight.SemiBold),
-)
+fun everybuyTypography(font: AppFont): Typography {
+    val family = fontFamilyFor(font)
+    fun TextStyle.s(size: TextUnit, weight: FontWeight) = scale(family, size, weight)
+    return BaseTypography.copy(
+        displayLarge = BaseTypography.displayLarge.s(32.sp, FontWeight.Bold),
+        displayMedium = BaseTypography.displayMedium.s(28.sp, FontWeight.Bold),
+        displaySmall = BaseTypography.displaySmall.s(24.sp, FontWeight.Bold),
+        headlineLarge = BaseTypography.headlineLarge.s(28.sp, FontWeight.Bold),
+        headlineMedium = BaseTypography.headlineMedium.s(24.sp, FontWeight.Bold),
+        headlineSmall = BaseTypography.headlineSmall.s(20.sp, FontWeight.SemiBold),
+        titleLarge = BaseTypography.titleLarge.s(18.sp, FontWeight.SemiBold),
+        titleMedium = BaseTypography.titleMedium.s(16.sp, FontWeight.SemiBold),
+        titleSmall = BaseTypography.titleSmall.s(14.sp, FontWeight.SemiBold),
+        bodyLarge = BaseTypography.bodyLarge.s(15.sp, FontWeight.Normal),
+        bodyMedium = BaseTypography.bodyMedium.s(14.sp, FontWeight.Normal),
+        bodySmall = BaseTypography.bodySmall.s(12.sp, FontWeight.Normal),
+        labelLarge = BaseTypography.labelLarge.s(13.sp, FontWeight.SemiBold),
+        labelMedium = BaseTypography.labelMedium.s(12.sp, FontWeight.SemiBold),
+        labelSmall = BaseTypography.labelSmall.s(12.sp, FontWeight.Normal),
+        displayLargeEmphasized = BaseTypography.displayLargeEmphasized.s(32.sp, FontWeight.Bold),
+        displayMediumEmphasized = BaseTypography.displayMediumEmphasized.s(28.sp, FontWeight.Bold),
+        displaySmallEmphasized = BaseTypography.displaySmallEmphasized.s(24.sp, FontWeight.Bold),
+        headlineLargeEmphasized = BaseTypography.headlineLargeEmphasized.s(28.sp, FontWeight.Bold),
+        headlineMediumEmphasized = BaseTypography.headlineMediumEmphasized.s(24.sp, FontWeight.Bold),
+        headlineSmallEmphasized = BaseTypography.headlineSmallEmphasized.s(20.sp, FontWeight.Bold),
+        titleLargeEmphasized = BaseTypography.titleLargeEmphasized.s(18.sp, FontWeight.Bold),
+        titleMediumEmphasized = BaseTypography.titleMediumEmphasized.s(16.sp, FontWeight.Bold),
+        titleSmallEmphasized = BaseTypography.titleSmallEmphasized.s(14.sp, FontWeight.Bold),
+        bodyLargeEmphasized = BaseTypography.bodyLargeEmphasized.s(15.sp, FontWeight.SemiBold),
+        bodyMediumEmphasized = BaseTypography.bodyMediumEmphasized.s(14.sp, FontWeight.SemiBold),
+        bodySmallEmphasized = BaseTypography.bodySmallEmphasized.s(12.sp, FontWeight.SemiBold),
+        labelLargeEmphasized = BaseTypography.labelLargeEmphasized.s(13.sp, FontWeight.Bold),
+        labelMediumEmphasized = BaseTypography.labelMediumEmphasized.s(12.sp, FontWeight.Bold),
+        labelSmallEmphasized = BaseTypography.labelSmallEmphasized.s(12.sp, FontWeight.SemiBold),
+    )
+}
+
+val EverybuyTypography: Typography = everybuyTypography(AppFont.SYSTEM)
 
 /** Green seed-derived fallback used below API 31 and for the AMOLED variant. */
 internal val GreenLightScheme: ColorScheme = lightColorScheme(
@@ -187,7 +200,11 @@ private val AmoledScheme: ColorScheme = GreenDarkScheme.copy(
 )
 
 @Composable
-fun EverybuyTheme(theme: AppTheme, content: @Composable () -> Unit) {
+fun EverybuyTheme(
+    theme: AppTheme,
+    font: AppFont = AppFont.SYSTEM,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
     val dark = when (theme) {
@@ -205,22 +222,24 @@ fun EverybuyTheme(theme: AppTheme, content: @Composable () -> Unit) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) dynamicLightColorScheme(context) else GreenLightScheme
         }
     }
-    EverybuyTheme(colors = colors, content = content)
+    EverybuyTheme(colors = colors, font = font, content = content)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EverybuyTheme(
     colors: ColorScheme,
+    font: AppFont = AppFont.SYSTEM,
     content: @Composable () -> Unit,
 ) {
     val warningColor = if (colors.surface.luminance() < 0.5f) Color(0xFFFFD08A) else Color(0xFF7A4B00)
+    val typography = remember(font) { everybuyTypography(font) }
     CompositionLocalProvider(LocalWarningColor provides warningColor) {
         MaterialExpressiveTheme(
             colorScheme = colors,
             motionScheme = MotionScheme.expressive(),
             shapes = EverybuyShapes,
-            typography = EverybuyTypography,
+            typography = typography,
             content = content,
         )
     }

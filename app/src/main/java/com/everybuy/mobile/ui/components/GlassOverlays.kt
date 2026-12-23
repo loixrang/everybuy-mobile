@@ -8,7 +8,10 @@ import android.provider.Settings
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,7 +77,7 @@ fun GlassModalBottomSheet(
         dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() },
     ) {
         WindowBlurEffect()
-        content()
+        Column(Modifier.fillMaxWidth().imePadding()) { content() }
     }
 }
 
@@ -97,7 +100,7 @@ fun GlassAlertDialog(
     val borderColor = scheme.outline.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.1f else 0.08f)
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.border(1.dp, borderColor, shape),
+        modifier = modifier.border(1.dp, borderColor, shape).imePadding(),
         confirmButton = {
             WindowBlurEffect(dialog = true)
             confirmButton()

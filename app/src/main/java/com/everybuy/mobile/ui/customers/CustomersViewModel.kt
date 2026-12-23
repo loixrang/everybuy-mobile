@@ -54,15 +54,16 @@ const val STATUS_INACTIVE = "INACTIVE"
 @HiltViewModel class CustomersViewModel @Inject constructor(private val repository: CustomersRepository) : ViewModel() {
     private val _state = MutableStateFlow<CustomersState>(CustomersState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<CustomerListItemDto>(viewModelScope)
-
-    init { refresh() }
 
     fun refresh() = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = CustomersState.Loading
+        if (_state.value is CustomersState.Ready) _refreshing.value = true else _state.value = CustomersState.Loading
         try {
-            _state.value = CustomersState.Ready(repository.list())
+            val status = (_state.value as? CustomersState.Ready)?.status ?: STATUS_ALL
+            _state.value = CustomersState.Ready(repository.list(), status = status)
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
@@ -73,6 +74,7 @@ const val STATUS_INACTIVE = "INACTIVE"
         }
         catch (e: java.io.IOException) { _state.value = CustomersState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = CustomersState.Failed("Customers could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun setQuery(value: String) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,11 +57,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     var kind by rememberSaveable { mutableStateOf(CatalogKind.CATEGORIES) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var toggleTarget by remember { mutableStateOf<Pair<CatalogKind, String>?>(null) }
     val ready = state as? CatalogState.Ready
 
+    RefreshOnResume { viewModel.refresh() }
     LaunchedEffect(state) { if (state is CatalogState.SessionExpired) onSessionExpired() }
     LaunchedEffect(ready?.created) { if (ready?.created == true) showAdd = false }
 
@@ -66,7 +72,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         CatalogKind.BRANDS -> ready?.brands?.map { Triple(it.id, it.name, it.active) } ?: emptyList()
     }
 
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
             title = { Column { Text("Categories & brands"); Text("Organise products used in your inventory", style = MaterialTheme.typography.labelMedium) } },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
@@ -80,21 +86,26 @@ import androidx.hilt.navigation.compose.hiltViewModel
             }
         }
     }) { insets ->
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
         when (val current = state) {
-            CatalogState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CatalogState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ExpressiveLoadingIndicator()
                 Text("Loading categories and brands…", Modifier.padding(top = 12.dp))
             }
-            CatalogState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            is CatalogState.Forbidden -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CatalogState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+            is CatalogState.Forbidden -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            is CatalogState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            is CatalogState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { viewModel.refresh() }) { Text("Retry") }
             }
             is CatalogState.Ready -> Box(
-                Modifier.fillMaxSize().padding(insets),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(
@@ -132,6 +143,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
                 }
                 }
             }
+        }
         }
     }
 
@@ -194,7 +206,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
                 OutlinedTextField(
                     name,
                     { if (it.length <= CATALOG_NAME_MAX) name = it },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text("${noun.replaceFirstChar { it.uppercase() }} name") },
                     singleLine = true,
                     placeholder = { Text(if (noun == "category") "e.g. Baby care" else "e.g. Molfix") },
