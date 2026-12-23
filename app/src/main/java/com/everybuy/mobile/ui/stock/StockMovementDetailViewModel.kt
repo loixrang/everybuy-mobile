@@ -23,9 +23,15 @@ sealed interface StockMovementDetailState {
 @HiltViewModel class StockMovementDetailViewModel @Inject constructor(private val repository: StockRepository) : ViewModel() {
     private val _state = MutableStateFlow<StockMovementDetailState>(StockMovementDetailState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+    private var movementId: String? = null
+
+    fun refresh() { movementId?.let { load(it) } }
 
     fun load(id: String) = viewModelScope.launch {
-        _state.value = StockMovementDetailState.Loading
+        movementId = id
+        if (_state.value is StockMovementDetailState.Ready) _refreshing.value = true else _state.value = StockMovementDetailState.Loading
         try {
             val movement = repository.movement(id)
             val product = try { repository.products().firstOrNull { it.id == movement.productId } }
@@ -42,5 +48,6 @@ sealed interface StockMovementDetailState {
         }
         catch (e: java.io.IOException) { _state.value = StockMovementDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = StockMovementDetailState.Failed("This movement could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 }

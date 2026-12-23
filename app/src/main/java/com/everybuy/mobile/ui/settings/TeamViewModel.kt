@@ -37,30 +37,31 @@ sealed interface TeamState {
 @HiltViewModel class TeamViewModel @Inject constructor(private val repository: AdminRepository) : ViewModel() {
     private val _state = MutableStateFlow<TeamState>(TeamState.Loading)
     val state = _state.asStateFlow()
-
-    init { refresh() }
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
 
     fun refresh() = viewModelScope.launch {
-        _state.value = TeamState.Loading
-        _state.value = try {
+        if (_state.value is TeamState.Ready) _refreshing.value = true else _state.value = TeamState.Loading
+        try {
             val members = repository.staff()
             val invitations = try { repository.invitations() } catch (e: retrofit2.HttpException) {
                 if (e.code() == 404) emptyList() else throw e
             }
-            TeamState.Ready(
+            _state.value = TeamState.Ready(
                 members = members.sortedWith(compareByDescending<StaffMemberDto> { it.role == "Owner" }.thenBy { it.name.lowercase() }),
                 invitations = invitations,
             )
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
-            when (e.code()) {
+            _state.value = when (e.code()) {
                 401 -> TeamState.SessionExpired
                 403 -> TeamState.Forbidden("Only an owner can manage the team.")
                 else -> TeamState.Failed("The team could not be loaded (${e.code()}).")
             }
         }
-        catch (_: java.io.IOException) { TeamState.Failed("Couldn’t connect. Check your internet and retry.") }
-        catch (_: Exception) { TeamState.Failed("The team could not be loaded. Try again.") }
+        catch (_: java.io.IOException) { _state.value = TeamState.Failed("Couldn’t connect. Check your internet and retry.") }
+        catch (_: Exception) { _state.value = TeamState.Failed("The team could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun setRole(member: StaffMemberDto, role: String) {

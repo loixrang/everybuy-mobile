@@ -38,6 +38,7 @@ import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.TonalCard
 
@@ -49,6 +50,8 @@ fun AuditScreen(
     viewModel: AuditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume { viewModel.refresh() }
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is AuditState.SessionExpired) onSessionExpired() }
 
@@ -58,6 +61,7 @@ fun AuditScreen(
         onOpenSettings = null,
         onBack = onBack,
         onRefresh = viewModel::refresh,
+        isRefreshing = refreshing,
     ) { padding ->
         when (val current = state) {
             AuditState.Loading -> LoadingPane(

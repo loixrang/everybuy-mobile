@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.auth
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +34,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable fun ForgotPasswordScreen(onBack: () -> Unit, viewModel: ForgotPasswordViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("Reset your password", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(
             "Enter the email address on your Everybuy account and we will send a reset link. The link expires after one hour.",
@@ -57,7 +59,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
             OutlinedTextField(
                 state.email,
                 viewModel::setEmail,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().keyboardScrollIntoView(),
                 label = { Text("Email address") },
                 singleLine = true,
                 enabled = !state.sending,
@@ -79,7 +81,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 ) {
     val state by viewModel.state.collectAsState()
     val invalidLink = token.isNullOrBlank() || linkError != null
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
         if (state.done) {
             Text("Password updated", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(
@@ -120,7 +122,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             state.password,
             viewModel::setPassword,
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("New password") },
             singleLine = true,
             enabled = !state.saving,
@@ -130,7 +132,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         OutlinedTextField(
             state.confirmation,
             viewModel::setConfirmation,
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Confirm new password") },
             singleLine = true,
             enabled = !state.saving,
@@ -147,7 +149,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable fun InviteAcceptScreen(token: String?, onDone: () -> Unit, viewModel: InviteAcceptViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(token) { token?.takeIf { it.isNotBlank() }?.let(viewModel::load) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
         if (token.isNullOrBlank()) {
             Text("Invitation not available", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(
@@ -194,7 +196,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
                 OutlinedTextField(
                     current.password,
                     viewModel::setPassword,
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text("Choose a password") },
                     supportingText = { Text("$PASSWORD_MIN–$PASSWORD_MAX characters") },
                     singleLine = true,
@@ -205,7 +207,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
                 OutlinedTextField(
                     current.confirmation,
                     viewModel::setConfirmation,
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text("Confirm password") },
                     singleLine = true,
                     enabled = !current.accepting,

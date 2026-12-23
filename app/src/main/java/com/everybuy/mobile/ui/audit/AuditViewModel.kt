@@ -44,13 +44,13 @@ fun auditDetailSummary(entry: AuditEntryDto): String {
 @HiltViewModel class AuditViewModel @Inject constructor(private val repository: AuditRepository) : ViewModel() {
     private val _state = MutableStateFlow<AuditState>(AuditState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<AuditEntryDto>(viewModelScope)
-
-    init { refresh() }
 
     fun refresh() = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = AuditState.Loading
+        if (_state.value is AuditState.Ready) _refreshing.value = true else _state.value = AuditState.Loading
         try {
             _state.value = AuditState.Ready(repository.list())
         } catch (e: CancellationException) { throw e }
@@ -63,6 +63,7 @@ fun auditDetailSummary(entry: AuditEntryDto): String {
         }
         catch (e: java.io.IOException) { _state.value = AuditState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = AuditState.Failed("The audit log could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun setQuery(value: String) {

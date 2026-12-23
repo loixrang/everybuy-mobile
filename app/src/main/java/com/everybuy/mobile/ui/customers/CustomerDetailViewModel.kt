@@ -33,13 +33,17 @@ sealed interface CustomerDetailState {
 @HiltViewModel class CustomerDetailViewModel @Inject constructor(private val repository: CustomersRepository) : ViewModel() {
     private val _state = MutableStateFlow<CustomerDetailState>(CustomerDetailState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private var customerId: String = ""
     private var payloadKey: String? = null
     private var requestId: String? = null
 
+    fun refresh() { if (customerId.isNotBlank()) load(customerId) }
+
     fun load(id: String) = viewModelScope.launch {
         customerId = id
-        _state.value = CustomerDetailState.Loading
+        if (_state.value is CustomerDetailState.Ready) _refreshing.value = true else _state.value = CustomerDetailState.Loading
         try {
             _state.value = CustomerDetailState.Ready(repository.statement(id))
         } catch (e: CancellationException) { throw e }
@@ -53,6 +57,7 @@ sealed interface CustomerDetailState {
         }
         catch (e: java.io.IOException) { _state.value = CustomerDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = CustomerDetailState.Failed("The customer statement could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun repay(saleId: String, amount: String) = viewModelScope.launch {

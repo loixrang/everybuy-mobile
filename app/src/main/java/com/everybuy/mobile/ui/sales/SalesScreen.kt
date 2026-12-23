@@ -50,7 +50,9 @@ import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.StatTile
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import com.everybuy.mobile.ui.components.TonalBadge
 import com.everybuy.mobile.ui.components.TonalCard
 import com.everybuy.mobile.ui.components.listBottomPadding
@@ -75,6 +77,8 @@ fun SalesScreen(
     viewModel: SalesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume { viewModel.refresh() }
     var query by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var from by rememberSaveable { mutableStateOf("") }
@@ -86,6 +90,7 @@ fun SalesScreen(
         subtitle = userName,
         onOpenSettings = onOpenSettings,
         onRefresh = { viewModel.refresh() },
+        isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onRecordSale,
@@ -172,7 +177,7 @@ fun SalesScreen(
                             androidx.compose.material3.OutlinedTextField(
                                 value = from,
                                 onValueChange = { from = it },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).keyboardScrollIntoView(),
                                 label = { Text(stringResource(R.string.sales_from)) },
                                 placeholder = { Text(stringResource(R.string.sales_date_hint)) },
                                 singleLine = true,
@@ -182,7 +187,7 @@ fun SalesScreen(
                             androidx.compose.material3.OutlinedTextField(
                                 value = to,
                                 onValueChange = { to = it },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).keyboardScrollIntoView(),
                                 label = { Text(stringResource(R.string.sales_to)) },
                                 placeholder = { Text(stringResource(R.string.sales_date_hint)) },
                                 singleLine = true,

@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.expenses
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
 import com.everybuy.mobile.ui.components.TonalCard
@@ -73,6 +75,8 @@ fun ExpensesScreen(
     viewModel: ExpensesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    RefreshOnResume { viewModel.refresh() }
     var showForm by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is ExpensesState.SessionExpired) onSessionExpired() }
@@ -83,6 +87,7 @@ fun ExpensesScreen(
         onOpenSettings = null,
         onBack = onBack,
         onRefresh = viewModel::refresh,
+        isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
@@ -368,7 +373,7 @@ private fun RecordExpenseDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(EXPENSE_TITLE_MAX) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.expenses_title_field)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.large,
@@ -376,7 +381,7 @@ private fun RecordExpenseDialog(
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it.take(EXPENSE_CATEGORY_MAX) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.expenses_category)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.large,
@@ -393,7 +398,7 @@ private fun RecordExpenseDialog(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { value -> amount = value.filter { it.isDigit() || it == '.' } },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.expenses_amount)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.large,
@@ -402,7 +407,7 @@ private fun RecordExpenseDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it.take(EXPENSE_NOTES_MAX) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                     label = { Text(stringResource(R.string.expenses_notes)) },
                     minLines = 2,
                     maxLines = 4,

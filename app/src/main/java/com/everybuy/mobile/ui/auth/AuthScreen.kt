@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.auth
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -70,11 +72,13 @@ import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
 fun AuthScreen(
     state: AuthState,
     theme: AppTheme,
+    font: AppFont,
     signIn: (String, String) -> Unit,
     verifyTotp: (String) -> Unit,
     retrySession: () -> Unit,
     signOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setFont: (AppFont) -> Unit,
     deepLink: AuthDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
 ) {
@@ -114,8 +118,10 @@ fun AuthScreen(
                     user = current.user,
                     staff = current.staff,
                     theme = theme,
+                    font = font,
                     onSignOut = signOut,
                     setTheme = setTheme,
+                    setFont = setFont,
                 )
             } else {
                 AuthFlow(
@@ -266,6 +272,7 @@ private fun SignInScreen(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -313,7 +320,7 @@ private fun SignInScreen(
                                 OutlinedTextField(
                                     value = code,
                                     onValueChange = { code = it },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                                     label = { Text(stringResource(R.string.auth_totp_label)) },
                                     singleLine = true,
                                 )
@@ -333,7 +340,7 @@ private fun SignInScreen(
                                 OutlinedTextField(
                                     value = email,
                                     onValueChange = { email = it },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                                     label = { Text(stringResource(R.string.auth_email)) },
                                     singleLine = true,
                                     shape = MaterialTheme.shapes.large,
@@ -341,7 +348,7 @@ private fun SignInScreen(
                                 OutlinedTextField(
                                     value = password,
                                     onValueChange = { password = it },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                                     label = { Text(stringResource(R.string.auth_password)) },
                                     singleLine = true,
                                     shape = MaterialTheme.shapes.large,
@@ -371,7 +378,7 @@ private fun SignInScreen(
                             OutlinedTextField(
                                 value = code,
                                 onValueChange = { code = it },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
                                 label = { Text(stringResource(R.string.auth_totp_label)) },
                                 singleLine = true,
                             )

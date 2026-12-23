@@ -42,6 +42,8 @@ class StockMovementsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow<StockMovementsState>(StockMovementsState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private val fuzzySearch = DebouncedFuzzySearch<StockMovementDto>(viewModelScope)
 
     private var query = ""
@@ -51,18 +53,14 @@ class StockMovementsViewModel @Inject constructor(
     private var bootstrapped = false
 
     fun bootstrap(initialProductId: String?) {
-        if (!initialProductId.isNullOrBlank()) productId = initialProductId
-        if (bootstrapped) {
-            val current = _state.value as? StockMovementsState.Ready
-            if (current != null && current.productId == productId) return
-        }
+        if (!bootstrapped && !initialProductId.isNullOrBlank()) productId = initialProductId
         bootstrapped = true
         refresh()
     }
 
     fun refresh() = viewModelScope.launch {
         fuzzySearch.cancel()
-        _state.value = StockMovementsState.Loading
+        if (_state.value is StockMovementsState.Ready) _refreshing.value = true else _state.value = StockMovementsState.Loading
         try {
             val scoped = productId != "ALL" && productId.isNotBlank()
             data class Loaded(
@@ -117,6 +115,8 @@ class StockMovementsViewModel @Inject constructor(
             _state.value = StockMovementsState.Failed("Couldn’t connect. Check your internet and retry.")
         } catch (_: Exception) {
             _state.value = StockMovementsState.Failed("Stock movements could not be loaded. Try again.")
+        } finally {
+            _refreshing.value = false
         }
     }
 

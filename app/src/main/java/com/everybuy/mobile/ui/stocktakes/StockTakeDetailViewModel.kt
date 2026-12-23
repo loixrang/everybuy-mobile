@@ -29,11 +29,15 @@ sealed interface StockTakeDetailState {
 @HiltViewModel class StockTakeDetailViewModel @Inject constructor(private val repository: StockTakesRepository) : ViewModel() {
     private val _state = MutableStateFlow<StockTakeDetailState>(StockTakeDetailState.Loading)
     val state = _state.asStateFlow()
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
     private var stockTakeId: String = ""
+
+    fun refresh() { if (stockTakeId.isNotBlank()) load(stockTakeId) }
 
     fun load(id: String) = viewModelScope.launch {
         stockTakeId = id
-        _state.value = StockTakeDetailState.Loading
+        if (_state.value is StockTakeDetailState.Ready) _refreshing.value = true else _state.value = StockTakeDetailState.Loading
         try {
             _state.value = StockTakeDetailState.Ready(repository.detail(id))
         } catch (e: CancellationException) { throw e }
@@ -47,6 +51,7 @@ sealed interface StockTakeDetailState {
         }
         catch (e: java.io.IOException) { _state.value = StockTakeDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = StockTakeDetailState.Failed("This stocktake could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun startCount(itemId: String) {

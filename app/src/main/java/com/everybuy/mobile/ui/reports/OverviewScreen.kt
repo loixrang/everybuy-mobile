@@ -62,6 +62,7 @@ import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
 import com.everybuy.mobile.ui.components.TonalBadge
@@ -96,6 +97,9 @@ fun OverviewScreen(
     val dailyState by viewModel.state.collectAsState()
     val monthlyState by monthlyViewModel.state.collectAsState()
     val profitState by profitViewModel.state.collectAsState()
+    val dailyRefreshing by viewModel.refreshing.collectAsState()
+    val monthlyRefreshing by monthlyViewModel.refreshing.collectAsState()
+    val profitRefreshing by profitViewModel.refreshing.collectAsState()
     var tab by rememberSaveable { mutableStateOf(OverviewTab.TODAY) }
     var month by rememberSaveable { mutableStateOf(currentLagosMonth()) }
     LaunchedEffect(dailyState) {
@@ -103,17 +107,30 @@ fun OverviewScreen(
     }
     LaunchedEffect(monthlyState) { if (monthlyState is MonthlyReportState.SessionExpired) onSessionExpired() }
     LaunchedEffect(profitState) { if (profitState is ProfitReportState.SessionExpired) onSessionExpired() }
-    LaunchedEffect(tab, month) {
+    RefreshOnResume(tab to month) {
         when (tab) {
+            OverviewTab.TODAY -> viewModel.refresh()
             OverviewTab.MONTHLY -> monthlyViewModel.load(month)
             OverviewTab.PROFIT -> profitViewModel.load(month)
-            OverviewTab.TODAY -> Unit
         }
+    }
+    val isRefreshing = when (tab) {
+        OverviewTab.TODAY -> dailyRefreshing
+        OverviewTab.MONTHLY -> monthlyRefreshing
+        OverviewTab.PROFIT -> profitRefreshing
     }
     EverybuyScreen(
         title = stringResource(R.string.overview_title),
         subtitle = stringResource(R.string.overview_subtitle),
         onOpenSettings = onOpenSettings,
+        onRefresh = {
+            when (tab) {
+                OverviewTab.TODAY -> viewModel.refresh()
+                OverviewTab.MONTHLY -> monthlyViewModel.refresh()
+                OverviewTab.PROFIT -> profitViewModel.refresh()
+            }
+        },
+        isRefreshing = isRefreshing,
     ) { padding ->
         Column(Modifier.fillMaxSize()) {
             Button(

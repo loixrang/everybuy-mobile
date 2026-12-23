@@ -31,23 +31,24 @@ sealed interface SuppliersAdminState {
 @HiltViewModel class SuppliersAdminViewModel @Inject constructor(private val repository: AdminRepository) : ViewModel() {
     private val _state = MutableStateFlow<SuppliersAdminState>(SuppliersAdminState.Loading)
     val state = _state.asStateFlow()
-
-    init { refresh() }
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
 
     fun refresh() = viewModelScope.launch {
-        _state.value = SuppliersAdminState.Loading
-        _state.value = try {
-            SuppliersAdminState.Ready(repository.suppliers().sortedWith(compareByDescending<SupplierDto> { it.active }.thenBy { it.name.lowercase() }))
+        if (_state.value is SuppliersAdminState.Ready) _refreshing.value = true else _state.value = SuppliersAdminState.Loading
+        try {
+            _state.value = SuppliersAdminState.Ready(repository.suppliers().sortedWith(compareByDescending<SupplierDto> { it.active }.thenBy { it.name.lowercase() }))
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
-            when (e.code()) {
+            _state.value = when (e.code()) {
                 401 -> SuppliersAdminState.SessionExpired
                 403 -> SuppliersAdminState.Forbidden("Only an owner can manage suppliers.")
                 else -> SuppliersAdminState.Failed("Suppliers could not be loaded (${e.code()}).")
             }
         }
-        catch (_: java.io.IOException) { SuppliersAdminState.Failed("Couldn’t connect. Check your internet and retry.") }
-        catch (_: Exception) { SuppliersAdminState.Failed("Suppliers could not be loaded. Try again.") }
+        catch (_: java.io.IOException) { _state.value = SuppliersAdminState.Failed("Couldn’t connect. Check your internet and retry.") }
+        catch (_: Exception) { _state.value = SuppliersAdminState.Failed("Suppliers could not be loaded. Try again.") }
+        finally { _refreshing.value = false }
     }
 
     fun save(existing: SupplierDto?, name: String, phone: String) {

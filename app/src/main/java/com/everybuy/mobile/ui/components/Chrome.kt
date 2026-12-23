@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -108,6 +109,7 @@ fun EverybuyScreen(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
+    isRefreshing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()),
@@ -178,10 +180,18 @@ fun EverybuyScreen(
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().then(if (haze != null) Modifier.hazeSource(haze) else Modifier),
+            Modifier
+                .fillMaxSize()
+                .then(if (haze != null) Modifier.hazeSource(haze) else Modifier)
+                .imePadding(),
         ) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxWidth().weight(1f).padding(top = padding.calculateTopPadding()),
+            SwipeRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = padding.calculateTopPadding()),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {

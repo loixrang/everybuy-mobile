@@ -1,5 +1,7 @@
 package com.everybuy.mobile.ui.sales
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +74,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
     val state by viewModel.state.collectAsState()
     var productSearchQuery by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is RecordSaleState.SessionExpired) onSessionExpired() }
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text("Record sale") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
     }) { insets ->
         when (val current = state) {
@@ -257,13 +259,13 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
             onNewCustomer = onNewCustomer,
         )
         if (customers.isEmpty()) Text("No customers available. A customer is required only when the sale has an unpaid balance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(state.amountPaid, viewModel::setAmountPaid, Modifier.fillMaxWidth(), label = { Text("Amount paid (₦)") }, placeholder = { Text("0") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), supportingText = { Text(if (nothingPaid) "Nothing paid is recorded as a credit sale." else "Payment for this sale") })
+        OutlinedTextField(state.amountPaid, viewModel::setAmountPaid, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Amount paid (₦)") }, placeholder = { Text("0") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), supportingText = { Text(if (nothingPaid) "Nothing paid is recorded as a credit sale." else "Payment for this sale") })
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(paymentMethods, key = { it.first }) { (value, label) ->
                 FilterChip(selected = state.method == value, onClick = { viewModel.setMethod(value) }, enabled = !nothingPaid, label = { Text(label) })
             }
         }
-        OutlinedTextField(state.reference, viewModel::setReference, Modifier.fillMaxWidth(), label = { Text("Payment reference (optional)") }, singleLine = true, enabled = !nothingPaid)
+        OutlinedTextField(state.reference, viewModel::setReference, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Payment reference (optional)") }, singleLine = true, enabled = !nothingPaid)
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Sale total"); Text(formatNaira(total.toPlainString()), fontWeight = FontWeight.SemiBold) }
@@ -300,7 +302,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
                 OutlinedTextField(
                     value = line.quantity.toString(),
                     onValueChange = { viewModel.updateQuantity(index, it.filter(Char::isDigit)) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).keyboardScrollIntoView(),
                     label = { Text("Quantity") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -308,7 +310,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
                 OutlinedTextField(
                     value = line.unitPrice,
                     onValueChange = { viewModel.updateUnitPrice(index, it) },
-                    modifier = Modifier.weight(1.2f),
+                    modifier = Modifier.weight(1.2f).keyboardScrollIntoView(),
                     label = { Text("Unit price (₦)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

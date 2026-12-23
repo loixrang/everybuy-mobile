@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.sales
 
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -89,7 +89,7 @@ fun SaleCustomerPicker(
         OutlinedTextField(
             value = selectedCustomer?.name ?: if (selectedCustomerId == null) "Walk-in customer" else "Customer added",
             onValueChange = {},
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
             label = { Text("Customer") },
             enabled = false,
             singleLine = true,
@@ -125,7 +125,6 @@ fun SaleCustomerPicker(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f)
-                    .imePadding()
                     .padding(bottom = 12.dp),
             ) {
                 SheetHeader(

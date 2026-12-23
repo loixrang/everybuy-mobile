@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +24,9 @@ import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.SheetHeader
 import com.everybuy.mobile.ui.components.SheetSelectRow
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -64,16 +70,18 @@ import com.everybuy.mobile.data.StaffMemberDto
     viewModel: TeamViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     var showInvite by rememberSaveable { mutableStateOf(false) }
     var roleTarget by remember { mutableStateOf<StaffMemberDto?>(null) }
     var activeTarget by remember { mutableStateOf<StaffMemberDto?>(null) }
     var revokeTarget by remember { mutableStateOf<StaffInvitationDto?>(null) }
 
+    RefreshOnResume { viewModel.refresh() }
     LaunchedEffect(state) { if (state is TeamState.SessionExpired) onSessionExpired() }
     val ready = state as? TeamState.Ready
     LaunchedEffect(ready?.inviteSent) { if (ready?.inviteSent == true) showInvite = false }
 
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
             title = { Column { Text("Team"); Text("Roles, access and invitations", style = MaterialTheme.typography.labelMedium) } },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
@@ -87,30 +95,36 @@ import com.everybuy.mobile.data.StaffMemberDto
             }
         }
     }) { insets ->
-        when (val current = state) {
-            TeamState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading team…", Modifier.padding(top = 12.dp))
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
+            when (val current = state) {
+                TeamState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    ExpressiveLoadingIndicator()
+                    Text("Loading team…", Modifier.padding(top = 12.dp))
+                }
+                TeamState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+                is TeamState.Forbidden -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Ask an owner to manage the team.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                }
+                is TeamState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(current.message, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { viewModel.refresh() }) { Text("Retry") }
+                }
+                is TeamState.Ready -> TeamContent(
+                    state = current,
+                    currentUserId = currentUserId,
+                    onInvite = { viewModel.clearFeedback(); showInvite = true },
+                    onRole = { roleTarget = it },
+                    onActive = { activeTarget = it },
+                    onRevoke = { revokeTarget = it },
+                    onDismissFeedback = { viewModel.clearFeedback() },
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
-            TeamState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            is TeamState.Forbidden -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Ask an owner to manage the team.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-            }
-            is TeamState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(current.message, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { viewModel.refresh() }) { Text("Retry") }
-            }
-            is TeamState.Ready -> TeamContent(
-                state = current,
-                currentUserId = currentUserId,
-                onInvite = { viewModel.clearFeedback(); showInvite = true },
-                onRole = { roleTarget = it },
-                onActive = { activeTarget = it },
-                onRevoke = { revokeTarget = it },
-                onDismissFeedback = { viewModel.clearFeedback() },
-                modifier = Modifier.fillMaxSize().padding(insets),
-            )
         }
     }
 
@@ -321,10 +335,10 @@ import com.everybuy.mobile.data.StaffMemberDto
         onDismissRequest = onDismiss,
         title = { Text("Invite staff") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("The backend emails a one-time link that expires after 24 hours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(name, { if (it.length <= PROFILE_NAME_MAX) name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(email, { email = it.trim() }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true)
+                OutlinedTextField(name, { if (it.length <= PROFILE_NAME_MAX) name = it }, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(email, { email = it.trim() }, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Email") }, singleLine = true)
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },

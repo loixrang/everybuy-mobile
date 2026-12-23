@@ -49,6 +49,7 @@ import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.TonalBadge
 import com.everybuy.mobile.ui.components.TonalCard
@@ -68,7 +69,9 @@ fun InventoryScreen(
     viewModel: InventoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     LaunchedEffect(state) { if (state is InventoryState.Unauthorized) onSessionExpired() }
+    RefreshOnResume { viewModel.refresh() }
     var categoryFilter by rememberSaveable { mutableStateOf("ALL") }
     var query by rememberSaveable { mutableStateOf("") }
 
@@ -76,6 +79,8 @@ fun InventoryScreen(
         title = stringResource(R.string.inventory_title),
         subtitle = user.name.ifBlank { user.email },
         onOpenSettings = onOpenSettings,
+        onRefresh = { viewModel.refresh() },
+        isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {
                 ExtendedFloatingActionButton(

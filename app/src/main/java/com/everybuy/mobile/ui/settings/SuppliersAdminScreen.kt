@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +24,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.RefreshOnResume
+import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,15 +58,17 @@ import com.everybuy.mobile.data.SupplierDto
     viewModel: SuppliersAdminViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
     var showForm by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SupplierDto?>(null) }
     var toggleTarget by remember { mutableStateOf<SupplierDto?>(null) }
     val ready = state as? SuppliersAdminState.Ready
 
+    RefreshOnResume { viewModel.refresh() }
     LaunchedEffect(state) { if (state is SuppliersAdminState.SessionExpired) onSessionExpired() }
     LaunchedEffect(ready?.saved) { if (ready?.saved == true) { showForm = false; editing = null } }
 
-    Scaffold(topBar = {
+    Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
             title = { Column { Text("Suppliers"); Text("Contacts used when receiving stock", style = MaterialTheme.typography.labelMedium) } },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
@@ -74,21 +82,26 @@ import com.everybuy.mobile.data.SupplierDto
             }
         }
     }) { insets ->
+        SwipeRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize().padding(insets),
+        ) {
         when (val current = state) {
-            SuppliersAdminState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SuppliersAdminState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 ExpressiveLoadingIndicator()
                 Text("Loading suppliers…", Modifier.padding(top = 12.dp))
             }
-            SuppliersAdminState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
-            is SuppliersAdminState.Forbidden -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SuppliersAdminState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
+            is SuppliersAdminState.Forbidden -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            is SuppliersAdminState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            is SuppliersAdminState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { viewModel.refresh() }) { Text("Retry") }
             }
             is SuppliersAdminState.Ready -> Box(
-                Modifier.fillMaxSize().padding(insets),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(
@@ -120,6 +133,7 @@ import com.everybuy.mobile.data.SupplierDto
                 }
                 }
             }
+        }
         }
     }
 
@@ -176,9 +190,9 @@ import com.everybuy.mobile.data.SupplierDto
         onDismissRequest = onDismiss,
         title = { Text(if (supplier == null) "Add supplier" else "Edit supplier") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { if (it.length <= SUPPLIER_NAME_MAX) name = it }, Modifier.fillMaxWidth(), label = { Text("Supplier name") }, singleLine = true)
-                OutlinedTextField(phone, { if (it.length <= SUPPLIER_PHONE_MAX) phone = it }, Modifier.fillMaxWidth(), label = { Text("Phone (optional)") }, singleLine = true)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { if (it.length <= SUPPLIER_NAME_MAX) name = it }, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Supplier name") }, singleLine = true)
+                OutlinedTextField(phone, { if (it.length <= SUPPLIER_PHONE_MAX) phone = it }, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Phone (optional)") }, singleLine = true)
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
