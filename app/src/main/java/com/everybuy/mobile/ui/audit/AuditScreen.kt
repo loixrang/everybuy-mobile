@@ -58,7 +58,6 @@ fun AuditScreen(
     EverybuyScreen(
         title = stringResource(R.string.audit_title),
         subtitle = stringResource(R.string.audit_subtitle),
-        onOpenSettings = null,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         isRefreshing = refreshing,

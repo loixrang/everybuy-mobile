@@ -84,7 +84,6 @@ fun ExpensesScreen(
     EverybuyScreen(
         title = stringResource(R.string.expenses_title),
         subtitle = stringResource(R.string.expenses_subtitle),
-        onOpenSettings = null,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         isRefreshing = refreshing,

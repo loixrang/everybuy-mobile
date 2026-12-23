@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,13 +31,14 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.everybuy.mobile.R
 import androidx.graphics.shapes.Morph
 import dev.chrisbanes.haze.HazeState
@@ -70,8 +68,9 @@ val LocalBottomChromeHeight = compositionLocalOf { 0.dp }
 
 /** True when the window is medium/expanded and the shell is showing a navigation rail. */
 val LocalNavigationRailVisible = compositionLocalOf { false }
-val LocalCycleTheme = compositionLocalOf<(() -> Unit)?> { null }
-val LocalOpenSettings = compositionLocalOf<(() -> Unit)?> { null }
+val LocalShellRefreshing = compositionLocalOf<((Boolean) -> Unit)?> { null }
+val LocalShellBack = compositionLocalOf<(((() -> Unit)?) -> Unit)?> { null }
+val LocalShellManualRefresh = compositionLocalOf<((Boolean) -> Unit)?> { null }
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -105,72 +104,25 @@ fun listBottomPadding(extra: Dp = 24.dp): Dp {
 fun EverybuyScreen(
     title: String,
     subtitle: String?,
-    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
-    scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()),
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val haze = LocalAppHazeState.current
-    val openSettings = onOpenSettings ?: LocalOpenSettings.current
+    val reportRefreshing = LocalShellRefreshing.current
+    val reportBack = LocalShellBack.current
+    SideEffect {
+        reportRefreshing?.invoke(isRefreshing)
+        reportBack?.invoke(onBack)
+    }
     Scaffold(
-        modifier = modifier.fillMaxWidth().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CookieBrandMark()
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                        }
-                    }
-                },
-                actions = {
-                    if (onRefresh != null) {
-                        IconButton(onClick = onRefresh) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
-                        }
-                    }
-                    actions()
-                    LocalCycleTheme.current?.let { cycleTheme ->
-                        IconButton(onClick = cycleTheme) {
-                            Icon(Icons.Rounded.DarkMode, contentDescription = stringResource(R.string.action_cycle_theme))
-                        }
-                    }
-                    if (openSettings != null) {
-                        IconButton(onClick = openSettings) {
-                            Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.action_open_settings))
-                        }
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-                modifier = Modifier.glass(haze),
-            )
-        },
         floatingActionButton = {
             if (floatingActionButton != null) {
                 androidx.compose.foundation.layout.Box(
@@ -191,7 +143,7 @@ fun EverybuyScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(top = padding.calculateTopPadding()),
+            .padding(top = padding.calculateTopPadding()),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {
@@ -199,14 +151,18 @@ fun EverybuyScreen(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            actions()
+                        }
                         subtitle?.let {
                             Text(
                                 text = it,
@@ -227,28 +183,29 @@ fun EverybuyScreen(
     }
 }
 
+/** Thin accent wave kept in the persistent app bar while the active screen refreshes. */
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun CookieBrandMark() {
-    val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Cookie12Sided) }
-    val containerColor = MaterialTheme.colorScheme.primaryContainer
-    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val path = morph.toPath(0.5f)
-            withTransform({
-                translate(size.width / 2f, size.height / 2f)
-                scale(size.minDimension / 2f, size.minDimension / 2f, pivot = Offset.Zero)
-            }) {
-                drawPath(path, containerColor)
+fun WavyProgressBar(modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "header-wave")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2).toFloat(),
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "wave-phase",
+    )
+    androidx.compose.foundation.Canvas(modifier.height(3.dp)) {
+        val amplitude = size.height * 0.32f
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, size.height / 2f)
+            for (x in 0..size.width.toInt() step 3) {
+                val y = size.height / 2f + kotlin.math.sin(x / size.width * Math.PI * 4 + phase) .toFloat() * amplitude
+                lineTo(x.toFloat(), y)
             }
         }
-        Icon(
-            Icons.Rounded.ShoppingBag,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(16.dp),
-        )
+        drawPath(path, accent, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
     }
 }
 
