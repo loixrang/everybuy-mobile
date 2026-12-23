@@ -25,6 +25,26 @@ class StockTakeRepositoryTest {
         assertNull(detail.items.single().size)
     }
 
+    @Test fun `stocktake mutations decode the backend single-object responses`() {
+        val created = json.decodeFromString<StockTakeDto>(
+            """{"id":"st-1","name":"October count","status":"Draft","reference":"ST-20261030-ABC123","createdBy":"u1","finalizedBy":null,"createdAt":"2026-10-30T09:00:00.000Z","finalizedAt":null,"totalProducts":3}""",
+        )
+        assertEquals("st-1", created.id)
+        assertEquals("Draft", created.status)
+
+        val count = json.decodeFromString<StockTakeCountResultDto>(
+            """{"id":"i1","stockTakeId":"st-1","productId":"p1","expectedPacks":48,"stockAtCountPacks":48,"countedPacks":47,"countedBy":"u1","countedAt":"2026-10-30T09:05:00.000Z","createdAt":"2026-10-30T09:00:00.000Z"}""",
+        )
+        assertEquals("st-1", count.stockTakeId)
+        assertEquals(47, count.countedPacks)
+
+        val finalized = json.decodeFromString<StockTakeDto>(
+            """{"id":"st-1","name":"October count","status":"Finalized","reference":"ST-20261030-ABC123","createdBy":"u1","finalizedBy":"u1","createdAt":"2026-10-30T09:00:00.000Z","finalizedAt":"2026-10-30T10:00:00.000Z"}""",
+        )
+        assertEquals("Finalized", finalized.status)
+        assertEquals("u1", finalized.finalizedBy)
+    }
+
     @Test fun `create trims the name and sends the verified request shape`() = runTest {
         val api = FakeStockTakesApi()
         val repository = StockTakesRepository(api)

@@ -69,7 +69,7 @@ class StockRepositoryProductMovementsTest {
         override suspend fun products(page: Int, limit: Int) = emptyList<ProductDto>()
         override suspend fun product(id: String) = emptyList<ProductDto>()
         override suspend fun create(body: JsonObject) = emptyList<ProductDto>()
-        override suspend fun update(id: String, body: JsonObject) = emptyList<ProductDto>()
+        override suspend fun update(id: String, body: JsonObject) = ProductDto(id = id, name = "Rice")
     }
 
     private class FakeCatalogApi : CatalogApi {

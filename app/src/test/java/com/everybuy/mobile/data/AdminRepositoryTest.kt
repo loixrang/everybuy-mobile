@@ -1,6 +1,8 @@
 package com.everybuy.mobile.data
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -93,6 +95,23 @@ class AdminRepositoryTest {
         assertTrue(result?.active == true)
     }
 
+    @Test fun `backend mutation arrays decode with the declared response types`() {
+        val parser = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+        val categories = parser.decodeFromString<List<CategoryDto>>("""[{"id":"c1","name":"Baby care","active":true}]""")
+        val brands = parser.decodeFromString<List<BrandDto>>("""[{"id":"b1","name":"Molfix","active":true}]""")
+        val suppliers = parser.decodeFromString<List<SupplierDto>>("""[{"id":4,"name":"Ada","phone":null,"active":true}]""")
+        val staff = parser.decodeFromString<List<StaffMemberUpdateDto>>("""[{"id":"st1","userId":"u1","role":"Owner","active":true}]""")
+        val profile = parser.decodeFromString<List<JsonObject>>("""[{"id":"u1","name":"Ada Obi"}]""")
+
+        assertEquals("c1", categories.single().id)
+        assertEquals("b1", brands.single().id)
+        assertEquals(4, suppliers.single().id)
+        assertEquals("st1", staff.single().staffId)
+        assertEquals("Owner", staff.single().role)
+        assertEquals("Ada Obi", profile.single()["name"]?.jsonPrimitive?.content)
+    }
+
     private fun repository(
         settings: FakeSettingsApi = FakeSettingsApi(),
         staff: FakeStaffApi = FakeStaffApi(),
@@ -117,10 +136,10 @@ class AdminRepositoryTest {
         var body: JsonObject? = null
         var inviteBody: JsonObject? = null
         override suspend fun staff() = listOf(StaffMemberDto(staffId = "st1", name = "Ada", email = "ada@example.com"))
-        override suspend fun update(staffId: String, body: JsonObject): List<StaffMemberDto> {
+        override suspend fun update(staffId: String, body: JsonObject): List<StaffMemberUpdateDto> {
             updatedId = staffId
             this.body = body
-            return listOf(StaffMemberDto(staffId = staffId, name = "Ada", email = "ada@example.com", role = "Owner", active = true))
+            return listOf(StaffMemberUpdateDto(staffId = staffId, userId = "u1", role = "Owner", active = true))
         }
         override suspend fun invitations() = emptyList<StaffInvitationDto>()
         override suspend fun invite(body: JsonObject): InviteStaffResultDto {
@@ -143,23 +162,23 @@ class AdminRepositoryTest {
         var updatedCategoryId: String? = null
         var updatedBrandId: String? = null
 
-        override suspend fun createCategory(body: JsonObject): CategoryDto {
+        override suspend fun createCategory(body: JsonObject): List<CategoryDto> {
             categoryBody = body
-            return CategoryDto(id = "c1", name = "Baby care")
+            return listOf(CategoryDto(id = "c1", name = "Baby care"))
         }
-        override suspend fun updateCategory(id: String, body: JsonObject): CategoryDto {
+        override suspend fun updateCategory(id: String, body: JsonObject): List<CategoryDto> {
             updatedCategoryId = id
             categoryUpdate = body
-            return CategoryDto(id = id, name = "Baby care", active = false)
+            return listOf(CategoryDto(id = id, name = "Baby care", active = false))
         }
-        override suspend fun createBrand(body: JsonObject): BrandDto {
+        override suspend fun createBrand(body: JsonObject): List<BrandDto> {
             brandBody = body
-            return BrandDto(id = "b1", name = "Molfix")
+            return listOf(BrandDto(id = "b1", name = "Molfix"))
         }
-        override suspend fun updateBrand(id: String, body: JsonObject): BrandDto {
+        override suspend fun updateBrand(id: String, body: JsonObject): List<BrandDto> {
             updatedBrandId = id
             brandUpdate = body
-            return BrandDto(id = id, name = "Molfix", active = false)
+            return listOf(BrandDto(id = id, name = "Molfix", active = false))
         }
     }
 
@@ -168,22 +187,22 @@ class AdminRepositoryTest {
         var updateBody: JsonObject? = null
         var updatedId: Int? = null
         override suspend fun list() = emptyList<SupplierDto>()
-        override suspend fun create(body: JsonObject): SupplierDto {
+        override suspend fun create(body: JsonObject): List<SupplierDto> {
             createBody = body
-            return SupplierDto(id = 4, name = "Ada")
+            return listOf(SupplierDto(id = 4, name = "Ada"))
         }
-        override suspend fun update(id: Int, body: JsonObject): SupplierDto {
+        override suspend fun update(id: Int, body: JsonObject): List<SupplierDto> {
             updatedId = id
             updateBody = body
-            return SupplierDto(id = id, name = "Ada")
+            return listOf(SupplierDto(id = id, name = "Ada"))
         }
     }
 
     private class FakeProfileApi : ProfileApi {
         var body: JsonObject? = null
-        override suspend fun updateName(body: JsonObject): JsonObject {
+        override suspend fun updateName(body: JsonObject): List<JsonObject> {
             this.body = body
-            return body
+            return listOf(body)
         }
     }
 }

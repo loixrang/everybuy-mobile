@@ -18,16 +18,19 @@ import kotlinx.coroutines.CancellationException
         ProductInventory(products.await(), categories.await().filter { it.active }, brands.await().filter { it.active })
     }
 
+    suspend fun product(id: String): ProductDto? = api.product(id).firstOrNull()
+
     suspend fun getById(id: String): ProductDetails? = coroutineScope {
-        val product = api.product(id).firstOrNull() ?: return@coroutineScope null
+        val product = product(id) ?: return@coroutineScope null
         val categories = async { optionalList { catalogApi.categories() } }.await()
         val brands = async { optionalList { catalogApi.brands() } }.await()
         ProductDetails(product, categories.firstOrNull { it.id == product.categoryId }?.name, brands.firstOrNull { it.id == product.brandId }?.name)
     }
 
     suspend fun save(id: String?, input: ProductMutation): ProductDto {
-        val result = if (id == null) api.create(input.toJson()) else api.update(id, input.toJson())
-        return result.firstOrNull() ?: throw IllegalStateException("The server did not return the saved product.")
+        val body = input.toJson()
+        if (id != null) return api.update(id, body)
+        return api.create(body).firstOrNull() ?: throw IllegalStateException("The server did not return the saved product.")
     }
 
     private suspend fun <T> optionalList(block: suspend () -> List<T>): List<T> = try { block() }

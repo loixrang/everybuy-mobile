@@ -6,6 +6,7 @@ import com.everybuy.mobile.core.util.serverMessage
 import com.everybuy.mobile.data.AdminRepository
 import com.everybuy.mobile.data.StaffInvitationDto
 import com.everybuy.mobile.data.StaffMemberDto
+import com.everybuy.mobile.data.StaffMemberUpdateDto
 import com.everybuy.mobile.data.UpdateStaffInput
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -126,7 +127,7 @@ sealed interface TeamState {
     fun clearFeedback() = updateReady { it.copy(actionError = null, notice = null, inviteSent = false) }
 
     /** Applies one member update and reports the outcome through the same state. */
-    private fun mutate(member: StaffMemberDto, call: suspend () -> StaffMemberDto?, notice: (StaffMemberDto) -> String) {
+    private fun mutate(member: StaffMemberDto, call: suspend () -> StaffMemberUpdateDto?, notice: (StaffMemberDto) -> String) {
         val current = _state.value as? TeamState.Ready ?: return
         if (current.busyStaffId != null) return
         _state.value = current.copy(busyStaffId = member.staffId, actionError = null, notice = null)
@@ -134,11 +135,19 @@ sealed interface TeamState {
             val next = try {
                 val updated = call()
                 if (updated == null) current.copy(busyStaffId = null, actionError = "The change was not returned. Refresh to check the team.")
-                else current.copy(
-                    busyStaffId = null,
-                    members = current.members.map { if (it.staffId == member.staffId) updated else it },
-                    notice = notice(updated),
-                )
+                else {
+                    val merged = member.copy(
+                        staffId = updated.staffId,
+                        userId = updated.userId.ifBlank { member.userId },
+                        role = updated.role,
+                        active = updated.active,
+                    )
+                    current.copy(
+                        busyStaffId = null,
+                        members = current.members.map { if (it.staffId == member.staffId) merged else it },
+                        notice = notice(merged),
+                    )
+                }
             } catch (e: CancellationException) { throw e }
             catch (e: retrofit2.HttpException) {
                 when (e.code()) {
