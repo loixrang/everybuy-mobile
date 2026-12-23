@@ -15,8 +15,11 @@ documented Git-history fallback and never includes unrelated **Unreleased** entr
 
 ### Changed
 - Debug and release builds now use the deployed production API over HTTPS.
+- Unified authenticated navigation chrome in a stationary shell and replaced destination slide transitions with an edge-to-edge cross-fade.
+- Replaced screen-level header refresh and theme controls with the persistent brand/profile bar; Settings remains the theme control.
 
 ### Fixed
+- Removed the default gray pull-to-refresh spinner in favor of a theme-colored expressive loading indicator and added a subtle header refresh wave.
 
 ### Improved
 - Release builds enable R8 code shrinking, resource shrinking and ABI splits with a universal APK for broad device support.

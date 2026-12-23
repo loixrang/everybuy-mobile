@@ -88,7 +88,6 @@ fun SalesScreen(
     EverybuyScreen(
         title = stringResource(R.string.sales_title),
         subtitle = userName,
-        onOpenSettings = onOpenSettings,
         onRefresh = { viewModel.refresh() },
         isRefreshing = refreshing,
         floatingActionButton = {

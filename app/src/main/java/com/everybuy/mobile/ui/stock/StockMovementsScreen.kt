@@ -120,7 +120,6 @@ fun StockMovementsScreen(
     EverybuyScreen(
         title = stringResource(R.string.history_title),
         subtitle = stringResource(R.string.history_subtitle),
-        onOpenSettings = onOpenSettings,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         isRefreshing = refreshing,

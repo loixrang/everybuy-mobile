@@ -78,7 +78,6 @@ fun StockTakesScreen(
     EverybuyScreen(
         title = stringResource(R.string.counts_title),
         subtitle = stringResource(R.string.counts_subtitle),
-        onOpenSettings = onOpenSettings,
         onBack = onBack,
         onRefresh = viewModel::refresh,
         isRefreshing = refreshing,

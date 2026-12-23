@@ -170,7 +170,6 @@ private fun PreviewApp(dark: Boolean, rail: Boolean, expandedRail: Boolean) {
                     EverybuyScreen(
                         title = stringResource(R.string.inventory_title),
                         subtitle = stringResource(R.string.preview_sample_customer),
-                        onOpenSettings = {},
                     ) { padding ->
                         PreviewBody(padding)
                     }

@@ -25,6 +25,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
@@ -33,19 +41,24 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -67,9 +80,11 @@ import com.everybuy.mobile.ui.auth.AppTheme
 import com.everybuy.mobile.ui.components.LocalAppHazeState
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
-import com.everybuy.mobile.ui.components.LocalCycleTheme
-import com.everybuy.mobile.ui.components.LocalOpenSettings
 import com.everybuy.mobile.ui.components.LocalNavigationRailVisible
+import com.everybuy.mobile.ui.components.LocalShellRefreshing
+import com.everybuy.mobile.ui.components.LocalShellBack
+import com.everybuy.mobile.ui.components.LocalShellManualRefresh
+import com.everybuy.mobile.ui.components.WavyProgressBar
 import com.everybuy.mobile.ui.components.glass
 import com.everybuy.mobile.ui.components.hazeBlurEnabled
 import com.everybuy.mobile.ui.customers.CustomerDetailScreen
@@ -135,19 +150,9 @@ fun AuthenticatedApp(
     val useRail = showChrome && widthAtLeastMedium
     val hazeState = rememberHazeState(blurEnabled = hazeBlurEnabled())
     var moreSheetOpen by rememberSaveable { mutableStateOf(false) }
-    val cycleTheme = remember(theme, setTheme) {
-        {
-            setTheme(
-                when (theme) {
-                    AppTheme.SYSTEM -> AppTheme.LIGHT
-                    AppTheme.LIGHT -> AppTheme.DARK
-                    AppTheme.DARK -> AppTheme.AMOLED
-                    AppTheme.AMOLED -> AppTheme.SYSTEM
-                },
-            )
-        }
-    }
-
+    var shellRefreshing by remember { mutableStateOf(false) }
+    var shellBack by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var shellPulling by remember { mutableStateOf(false) }
     fun navigateTo(route: String) {
         navController.navigate(route) {
             launchSingleTop = true
@@ -160,10 +165,9 @@ fun AuthenticatedApp(
         LocalAppHazeState provides hazeState,
         LocalBottomChromeHeight provides if (showChrome && !useRail) 80.dp else 0.dp,
         LocalNavigationRailVisible provides useRail,
-        LocalCycleTheme provides cycleTheme,
-        LocalOpenSettings provides {
-            if (destination?.route != "settings") navController.navigate("settings")
-        },
+        LocalShellRefreshing provides { shellRefreshing = it },
+        LocalShellBack provides { shellBack = it },
+        LocalShellManualRefresh provides { shellPulling = it },
     ) {
         if (useRail) {
             val railState = rememberWideNavigationRailState(
@@ -192,18 +196,21 @@ fun AuthenticatedApp(
                         onOpenMore = { moreSheetOpen = true },
                     )
                 }
-                NavGraph(
-                    navController = navController,
-                    user = user,
-                    staff = staff,
-                    theme = theme,
-                    font = font,
-                    onSignOut = onSignOut,
-                    setTheme = setTheme,
-                    setFont = setFont,
-                    modifier = Modifier.weight(1f),
-                    onOpenSettings = { navController.navigate("settings") },
-                )
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) {
+                    NavGraph(
+                        navController = navController,
+                        user = user,
+                        staff = staff,
+                        theme = theme,
+                        font = font,
+                        onSignOut = onSignOut,
+                        setTheme = setTheme,
+                        setFont = setFont,
+                        modifier = Modifier.fillMaxSize().padding(top = 64.dp),
+                        onOpenSettings = { navController.navigate("settings") },
+                    )
+                    if (destination != null) ShellHeader(shellBack, shellRefreshing && !shellPulling, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
+                }
             }
         } else {
             Box(Modifier.fillMaxSize()) {
@@ -216,9 +223,10 @@ fun AuthenticatedApp(
                     onSignOut = onSignOut,
                     setTheme = setTheme,
                     setFont = setFont,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(top = 64.dp),
                     onOpenSettings = { navController.navigate("settings") },
                 )
+                if (destination != null) ShellHeader(shellBack, shellRefreshing && !shellPulling, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
                 if (showChrome) {
                     Box(
                         Modifier
@@ -306,24 +314,65 @@ private fun NavigationRailItems(
     }
 }
 
+@Composable
+private fun ShellHeader(
+    onBack: (() -> Unit)?,
+    refreshing: Boolean,
+    onProfile: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        TopAppBar(
+            title = {
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(Icons.Rounded.ShoppingBag, null, Modifier.padding(7.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                }
+            },
+            actions = {
+                androidx.compose.material3.IconButton(onClick = onProfile) {
+                    Icon(Icons.Rounded.AccountCircle, contentDescription = stringResource(R.string.action_open_settings))
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth().height(61.dp),
+        )
+        AnimatedVisibility(visible = refreshing, enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) {
+            WavyProgressBar(Modifier.fillMaxWidth())
+        }
+    }
+}
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenMainTabs(): Boolean =
     initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
-    if (betweenMainTabs()) fadeIn(tween(180))
-    else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(320)) + fadeIn(tween(220))
+    fadeIn(tween(280))
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition =
-    if (betweenMainTabs()) fadeOut(tween(150))
-    else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(320)) + fadeOut(tween(220))
+    fadeOut(tween(280))
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
-    if (betweenMainTabs()) fadeIn(tween(180))
-    else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(320)) + fadeIn(tween(220))
+    fadeIn(tween(280))
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
-    if (betweenMainTabs()) fadeOut(tween(150))
-    else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(320)) + fadeOut(tween(220))
+    fadeOut(tween(280))
 
 @Composable
 private fun NavGraph(

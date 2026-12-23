@@ -123,7 +123,6 @@ fun SettingsScreen(
     EverybuyScreen(
         title = stringResource(R.string.settings_title),
         subtitle = userName,
-        onOpenSettings = null,
         onBack = onBack,
         onRefresh = { viewModel.refresh() },
         isRefreshing = refreshing,

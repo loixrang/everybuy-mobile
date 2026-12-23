@@ -122,7 +122,6 @@ fun OverviewScreen(
     EverybuyScreen(
         title = stringResource(R.string.overview_title),
         subtitle = stringResource(R.string.overview_subtitle),
-        onOpenSettings = onOpenSettings,
         onRefresh = {
             when (tab) {
                 OverviewTab.TODAY -> viewModel.refresh()
