@@ -75,7 +75,6 @@ fun CustomersScreen(
     EverybuyScreen(
         title = stringResource(R.string.customers_title),
         subtitle = userName,
-        onRefresh = viewModel::refresh,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

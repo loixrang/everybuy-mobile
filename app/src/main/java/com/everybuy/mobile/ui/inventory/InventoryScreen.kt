@@ -78,7 +78,6 @@ fun InventoryScreen(
     EverybuyScreen(
         title = stringResource(R.string.inventory_title),
         subtitle = user.name.ifBlank { user.email },
-        onRefresh = { viewModel.refresh() },
         isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {

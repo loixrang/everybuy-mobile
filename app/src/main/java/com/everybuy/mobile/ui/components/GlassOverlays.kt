@@ -1,10 +1,6 @@
 package com.everybuy.mobile.ui.components
 
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.database.ContentObserver
-import android.provider.Settings
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import androidx.compose.foundation.border
@@ -39,7 +35,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import java.util.function.Consumer
-import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
+import com.everybuy.mobile.ui.theme.rememberSystemAnimationsEnabled
 
 private const val GLASS_ALPHA = 0.82f
 private const val SOLID_ALPHA = 0.98f
@@ -137,26 +133,6 @@ private fun rememberCrossWindowBlurEnabled(): Boolean {
         } else {
             onDispose {}
         }
-    }
-    return enabled
-}
-
-@Composable
-private fun rememberSystemAnimationsEnabled(): Boolean {
-    val context = LocalContext.current
-    var enabled by remember(context) { mutableStateOf(systemAnimationsEnabled()) }
-    DisposableEffect(context) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                enabled = systemAnimationsEnabled()
-            }
-        }
-        context.contentResolver.registerContentObserver(
-            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
-            false,
-            observer,
-        )
-        onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
     return enabled
 }

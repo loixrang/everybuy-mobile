@@ -26,7 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
-import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -71,15 +71,12 @@ import com.everybuy.mobile.data.StockTakeItemDto
     val refreshing by viewModel.refreshing.collectAsState()
     var pendingAction by rememberSaveable { mutableStateOf<String?>(null) }
     RefreshOnResume(id) { viewModel.load(id) }
+    ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is StockTakeDetailState.SessionExpired) onSessionExpired() }
     Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text("Stocktake") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
     }) { insets ->
-        SwipeRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             StockTakeDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 5)
             StockTakeDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))

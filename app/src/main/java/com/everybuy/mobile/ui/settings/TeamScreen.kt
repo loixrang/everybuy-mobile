@@ -25,7 +25,7 @@ import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.SheetHeader
 import com.everybuy.mobile.ui.components.SheetSelectRow
-import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import kotlinx.coroutines.launch
@@ -78,6 +78,7 @@ import com.everybuy.mobile.data.StaffMemberDto
     var revokeTarget by remember { mutableStateOf<StaffInvitationDto?>(null) }
 
     RefreshOnResume { viewModel.refresh() }
+    ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is TeamState.SessionExpired) onSessionExpired() }
     val ready = state as? TeamState.Ready
     LaunchedEffect(ready?.inviteSent) { if (ready?.inviteSent == true) showInvite = false }
@@ -96,11 +97,7 @@ import com.everybuy.mobile.data.StaffMemberDto
             }
         }
     }) { insets ->
-        SwipeRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
             when (val current = state) {
                 TeamState.Loading -> SkeletonListPane(
                 showSearch = false,

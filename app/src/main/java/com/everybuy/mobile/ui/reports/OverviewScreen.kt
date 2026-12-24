@@ -127,13 +127,6 @@ fun OverviewScreen(
     EverybuyScreen(
         title = stringResource(R.string.overview_title),
         subtitle = stringResource(R.string.overview_subtitle),
-        onRefresh = {
-            when (tab) {
-                OverviewTab.TODAY -> viewModel.refresh()
-                OverviewTab.MONTHLY -> monthlyViewModel.refresh()
-                OverviewTab.PROFIT -> profitViewModel.refresh()
-            }
-        },
         isRefreshing = isRefreshing,
     ) { padding ->
         Column(Modifier.fillMaxSize()) {

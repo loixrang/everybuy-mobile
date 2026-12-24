@@ -21,8 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,14 +49,38 @@ val LocalBottomChromeHeight = compositionLocalOf { 0.dp }
 
 /** True when the window is medium/expanded and the shell is showing a navigation rail. */
 val LocalNavigationRailVisible = compositionLocalOf { false }
-val LocalShellRefreshing = compositionLocalOf<((Boolean) -> Unit)?> { null }
+val LocalShellRefreshing = compositionLocalOf<ShellRefreshReporter?> { null }
 val LocalShellBack = compositionLocalOf<(((() -> Unit)?) -> Unit)?> { null }
 
 /**
- * Reports an in-progress manual pull/refresh gesture. The shell uses this to suppress
- * its subtle bag pulse while the user is driving the refresh indicator themselves.
+ * Aggregates refresh state from every composed screen. Tokens keep an outgoing screen's
+ * disposal from clearing a refresh already reported by the incoming screen.
  */
-val LocalShellManualRefresh = compositionLocalOf<((Boolean) -> Unit)?> { null }
+@Stable
+class ShellRefreshReporter {
+    private val sources = mutableStateMapOf<Any, Boolean>()
+
+    val isRefreshing: Boolean
+        get() = sources.isNotEmpty()
+
+    fun update(source: Any, refreshing: Boolean) {
+        if (refreshing) sources[source] = true else sources.remove(source)
+    }
+}
+
+/**
+ * Reports a screen's background refresh state to the shell bag indicator.
+ * Nothing is shown for cold loads because screens only set [isRefreshing] once data exists.
+ */
+@Composable
+fun ReportShellRefreshing(isRefreshing: Boolean) {
+    val reporter = LocalShellRefreshing.current ?: return
+    val token = remember { Any() }
+    SideEffect { reporter.update(token, isRefreshing) }
+    DisposableEffect(reporter, token) {
+        onDispose { reporter.update(token, false) }
+    }
+}
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -88,7 +116,6 @@ fun EverybuyScreen(
     subtitle: String?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
@@ -99,6 +126,7 @@ fun EverybuyScreen(
     SideEffect {
         reportBack?.invoke(onBack)
     }
+    ReportShellRefreshing(isRefreshing)
     Scaffold(
         modifier = modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,9 +145,7 @@ fun EverybuyScreen(
                 .then(if (haze != null) Modifier.hazeSource(haze) else Modifier)
                 .imePadding(),
         ) {
-            SwipeRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
+            androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
