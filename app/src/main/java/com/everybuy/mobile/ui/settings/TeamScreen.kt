@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.SheetHeader
@@ -101,10 +102,12 @@ import com.everybuy.mobile.data.StaffMemberDto
             modifier = Modifier.fillMaxSize().padding(insets),
         ) {
             when (val current = state) {
-                TeamState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    ExpressiveLoadingIndicator()
-                    Text("Loading team…", Modifier.padding(top = 12.dp))
-                }
+                TeamState.Loading -> SkeletonListPane(
+                showSearch = false,
+                showChips = false,
+                showSectionHeader = true,
+                rows = 5,
+            )
                 TeamState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
                 is TeamState.Forbidden -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

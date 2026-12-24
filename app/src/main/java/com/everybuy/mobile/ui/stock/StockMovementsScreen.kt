@@ -61,7 +61,7 @@ import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.SheetSelect
@@ -145,9 +145,13 @@ fun StockMovementsScreen(
         },
     ) { padding ->
         when (val current = state) {
-            StockMovementsState.Loading -> LoadingPane(
-                message = stringResource(R.string.history_loading),
+            StockMovementsState.Loading -> SkeletonListPane(
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = listBottomPadding()),
+                showSearch = true,
+                showChips = true,
+                showSectionHeader = true,
+                rows = 6,
             )
             StockMovementsState.SessionExpired -> Text(
                 text = stringResource(R.string.session_expired),

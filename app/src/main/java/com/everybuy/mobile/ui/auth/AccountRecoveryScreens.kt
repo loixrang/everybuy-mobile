@@ -17,6 +17,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
+import com.everybuy.mobile.ui.components.SkeletonBox
+import com.everybuy.mobile.ui.components.SkeletonGroup
+import com.everybuy.mobile.ui.components.SkeletonLine
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -162,9 +165,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
             return@Column
         }
         when (val current = state) {
-            InviteAcceptState.Loading -> {
-                ExpressiveLoadingIndicator()
-                Text("Checking your invitation…", Modifier.padding(top = 12.dp))
+            InviteAcceptState.Loading -> SkeletonGroup(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SkeletonLine(width = 232.dp, height = 24.dp)
+                    SkeletonLine(height = 14.dp)
+                    SkeletonLine(width = 268.dp, height = 14.dp)
+                    SkeletonBox(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+                        shape = MaterialTheme.shapes.extraLarge,
+                    )
+                }
             }
             is InviteAcceptState.Invalid -> {
                 Text("Invitation not available", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)

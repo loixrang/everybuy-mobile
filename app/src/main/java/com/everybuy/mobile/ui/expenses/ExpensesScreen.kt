@@ -57,7 +57,7 @@ import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
@@ -101,9 +101,15 @@ fun ExpensesScreen(
         },
     ) { padding ->
         when (val current = state) {
-            ExpensesState.Loading -> LoadingPane(
-                message = stringResource(R.string.expenses_loading),
+            ExpensesState.Loading -> SkeletonListPane(
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = listBottomPadding()),
+                statCards = 3,
+                adaptiveStats = true,
+                showSearch = true,
+                showChips = false,
+                showSectionHeader = true,
+                rows = 5,
             )
             ExpensesState.SessionExpired -> Text(
                 text = stringResource(R.string.session_expired),

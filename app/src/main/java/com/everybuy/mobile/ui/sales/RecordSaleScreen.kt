@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.sales
 
+import com.everybuy.mobile.ui.components.SkeletonFormPane
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
@@ -78,10 +79,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
         TopAppBar(title = { Text("Record sale") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
     }) { insets ->
         when (val current = state) {
-            RecordSaleState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading products and customers…", Modifier.padding(top = 12.dp))
-            }
+            RecordSaleState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 4)
             RecordSaleState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
             is RecordSaleState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)

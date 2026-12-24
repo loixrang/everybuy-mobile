@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.inventory
 
+import com.everybuy.mobile.ui.components.SkeletonFormPane
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,7 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
     }
     Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text(if (id == null) "Add product" else "Edit product") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
         when (val current = state) {
-            ProductFormState.Loading -> Column(Modifier.fillMaxSize().padding(insets), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { ExpressiveLoadingIndicator(); Text("Loading product setup…", Modifier.padding(top = 12.dp)) }
+            ProductFormState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 5)
             is ProductFormState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { viewModel.load(id) }) { Text("Retry") }

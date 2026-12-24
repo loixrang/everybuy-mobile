@@ -47,7 +47,7 @@ import com.everybuy.mobile.data.StockTakeDto
 import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.TonalCard
 import com.everybuy.mobile.ui.components.listBottomPadding
@@ -92,9 +92,13 @@ fun StockTakesScreen(
         },
     ) { padding ->
         when (val current = state) {
-            StockTakesState.Loading -> LoadingPane(
-                message = stringResource(R.string.counts_loading),
+            StockTakesState.Loading -> SkeletonListPane(
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = listBottomPadding()),
+                showSearch = false,
+                showChips = false,
+                showSectionHeader = true,
+                rows = 5,
             )
             StockTakesState.SessionExpired -> Text(
                 text = stringResource(R.string.session_expired),

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -88,10 +89,12 @@ import com.everybuy.mobile.data.SupplierDto
             modifier = Modifier.fillMaxSize().padding(insets),
         ) {
         when (val current = state) {
-            SuppliersAdminState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading suppliers…", Modifier.padding(top = 12.dp))
-            }
+            SuppliersAdminState.Loading -> SkeletonListPane(
+                showSearch = false,
+                showChips = false,
+                showSectionHeader = true,
+                rows = 4,
+            )
             SuppliersAdminState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
             is SuppliersAdminState.Forbidden -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

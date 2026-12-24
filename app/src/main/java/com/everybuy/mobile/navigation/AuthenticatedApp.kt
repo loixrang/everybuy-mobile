@@ -3,9 +3,17 @@ package com.everybuy.mobile.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -48,14 +56,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
@@ -84,7 +91,7 @@ import com.everybuy.mobile.ui.components.LocalNavigationRailVisible
 import com.everybuy.mobile.ui.components.LocalShellRefreshing
 import com.everybuy.mobile.ui.components.LocalShellBack
 import com.everybuy.mobile.ui.components.LocalShellManualRefresh
-import com.everybuy.mobile.ui.components.WavyProgressBar
+import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
 import com.everybuy.mobile.ui.components.glass
 import com.everybuy.mobile.ui.components.hazeBlurEnabled
 import com.everybuy.mobile.ui.customers.CustomerDetailScreen
@@ -321,6 +328,29 @@ private fun ShellHeader(
     onProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val animationsEnabled = remember { systemAnimationsEnabled() }
+    val pulseActive = refreshing && animationsEnabled
+    val pulseTransition = rememberInfiniteTransition(label = "bag-pulse")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.92f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bag-pulse-scale",
+    )
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "bag-pulse-alpha",
+    )
+    val bagScale = if (pulseActive) pulseScale else 1f
+    val bagAlpha = if (pulseActive) pulseAlpha else 1f
     Column(modifier.fillMaxWidth()) {
         TopAppBar(
             title = {
@@ -331,7 +361,13 @@ private fun ShellHeader(
                     androidx.compose.material3.Surface(
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier
+                            .size(32.dp)
+                            .graphicsLayer {
+                                scaleX = bagScale
+                                scaleY = bagScale
+                                alpha = bagAlpha
+                            },
                     ) {
                         Icon(Icons.Rounded.ShoppingBag, null, Modifier.padding(7.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
@@ -353,26 +389,68 @@ private fun ShellHeader(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth().height(61.dp),
         )
-        AnimatedVisibility(visible = refreshing, enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) {
-            WavyProgressBar(Modifier.fillMaxWidth())
-        }
     }
 }
+
+private const val SHARED_AXIS_OFFSET_DP = 28
+private const val SHARED_AXIS_DURATION_MS = 300
+private const val REDUCED_MOTION_DURATION_MS = 180
+private val SharedAxisEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenMainTabs(): Boolean =
     initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
-    fadeIn(tween(280))
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisEnter(
+    animationsEnabled: Boolean,
+    offsetPx: Int,
+): EnterTransition =
+    if (animationsEnabled) {
+        slideInHorizontally(
+            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            initialOffsetX = { offsetPx },
+        ) + fadeIn(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+    } else {
+        fadeIn(tween(REDUCED_MOTION_DURATION_MS))
+    }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition =
-    fadeOut(tween(280))
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisExit(
+    animationsEnabled: Boolean,
+    offsetPx: Int,
+): ExitTransition =
+    if (animationsEnabled) {
+        slideOutHorizontally(
+            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            targetOffsetX = { -offsetPx },
+        ) + fadeOut(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+    } else {
+        fadeOut(tween(REDUCED_MOTION_DURATION_MS))
+    }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
-    fadeIn(tween(280))
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopEnter(
+    animationsEnabled: Boolean,
+    offsetPx: Int,
+): EnterTransition =
+    if (animationsEnabled) {
+        slideInHorizontally(
+            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            initialOffsetX = { -offsetPx },
+        ) + fadeIn(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+    } else {
+        fadeIn(tween(REDUCED_MOTION_DURATION_MS))
+    }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
-    fadeOut(tween(280))
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopExit(
+    animationsEnabled: Boolean,
+    offsetPx: Int,
+): ExitTransition =
+    if (animationsEnabled) {
+        slideOutHorizontally(
+            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            targetOffsetX = { offsetPx },
+        ) + fadeOut(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+    } else {
+        fadeOut(tween(REDUCED_MOTION_DURATION_MS))
+    }
 
 @Composable
 private fun NavGraph(
@@ -387,14 +465,31 @@ private fun NavGraph(
     onOpenSettings: () -> Unit,
     modifier: Modifier,
 ) {
+    val animationsEnabled = remember { systemAnimationsEnabled() }
+    val offsetPx = with(LocalDensity.current) { SHARED_AXIS_OFFSET_DP.dp.roundToPx() }
+    val enterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+        { sharedAxisEnter(animationsEnabled, offsetPx) }
+    val exitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+        { sharedAxisExit(animationsEnabled, offsetPx) }
+    val popEnterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+        { sharedAxisPopEnter(animationsEnabled, offsetPx) }
+    val popExitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+        { sharedAxisPopExit(animationsEnabled, offsetPx) }
+    val predictiveEnterValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> EnterTransition =
+        { scope, _ -> scope.sharedAxisPopEnter(animationsEnabled, offsetPx) }
+    val predictiveExitValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> ExitTransition =
+        { scope, _ -> scope.sharedAxisPopExit(animationsEnabled, offsetPx) }
     NavHost(
         navController,
         startDestination = "inventory",
         modifier = modifier.background(MaterialTheme.colorScheme.surface),
-        enterTransition = { enter() },
-        exitTransition = { exit() },
-        popEnterTransition = { popEnter() },
-        popExitTransition = { popExit() },
+        enterTransition = enterTransitionValue,
+        exitTransition = exitTransitionValue,
+        popEnterTransition = popEnterTransitionValue,
+        popExitTransition = popExitTransitionValue,
+        predictivePopEnterTransition = predictiveEnterValue,
+        predictivePopExitTransition = predictiveExitValue,
+        sizeTransform = null,
     ) {
         composable("inventory") {
             InventoryScreen(

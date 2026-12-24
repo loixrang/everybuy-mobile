@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SwipeRefreshBox
@@ -61,10 +62,7 @@ import com.everybuy.mobile.data.StockMovementDto
             modifier = Modifier.fillMaxSize().padding(insets),
         ) {
         when (val current = state) {
-            StockMovementDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading movement…", Modifier.padding(top = 12.dp))
-            }
+            StockMovementDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 3)
             StockMovementDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
             StockMovementDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("Movement not found", style = MaterialTheme.typography.titleLarge)

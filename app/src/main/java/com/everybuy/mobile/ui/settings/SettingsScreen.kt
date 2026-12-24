@@ -60,7 +60,9 @@ import com.everybuy.mobile.ui.auth.AppTheme
 import com.everybuy.mobile.ui.components.ConnectedButtonGroup
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonCardBlock
+import com.everybuy.mobile.ui.components.SkeletonSectionHeader
+import com.everybuy.mobile.ui.components.SkeletonGroup
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.TonalCard
@@ -246,7 +248,19 @@ fun SettingsScreen(
                 if (ready?.shopSaved == true) item { FeedbackCard("Shop details saved.", false, { viewModel.clearShopFeedback() }) }
                 if (ready?.shopError != null) item { FeedbackCard(ready.shopError, true, { viewModel.clearShopFeedback() }) }
                 when (val current = state) {
-                    SettingsState.Loading -> item { LoadingPane(stringResource(R.string.settings_loading)) }
+                    SettingsState.Loading -> {
+                        item(key = "settings-skeleton-header") {
+                            SkeletonGroup(Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    SkeletonSectionHeader()
+                                    SkeletonCardBlock(lines = 4)
+                                }
+                            }
+                        }
+                        items(3, key = { "settings-skeleton-$it" }) {
+                            SkeletonCardBlock(lines = 3)
+                        }
+                    }
                     SettingsState.SessionExpired -> item { ErrorPane(stringResource(R.string.session_expired), null) }
                     is SettingsState.Failed -> item { ErrorPane(current.message, { viewModel.refresh() }) }
                     is SettingsState.Ready -> {

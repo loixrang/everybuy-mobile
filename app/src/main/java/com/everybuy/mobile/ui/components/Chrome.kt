@@ -2,57 +2,34 @@ package com.everybuy.mobile.ui.components
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import com.everybuy.mobile.R
-import androidx.graphics.shapes.Morph
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
@@ -70,6 +47,11 @@ val LocalBottomChromeHeight = compositionLocalOf { 0.dp }
 val LocalNavigationRailVisible = compositionLocalOf { false }
 val LocalShellRefreshing = compositionLocalOf<((Boolean) -> Unit)?> { null }
 val LocalShellBack = compositionLocalOf<(((() -> Unit)?) -> Unit)?> { null }
+
+/**
+ * Reports an in-progress manual pull/refresh gesture. The shell uses this to suppress
+ * its subtle bag pulse while the user is driving the refresh indicator themselves.
+ */
 val LocalShellManualRefresh = compositionLocalOf<((Boolean) -> Unit)?> { null }
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -99,7 +81,7 @@ fun listBottomPadding(extra: Dp = 24.dp): Dp {
     return navInset + LocalBottomChromeHeight.current + extra
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EverybuyScreen(
     title: String,
@@ -113,10 +95,8 @@ fun EverybuyScreen(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val haze = LocalAppHazeState.current
-    val reportRefreshing = LocalShellRefreshing.current
     val reportBack = LocalShellBack.current
     SideEffect {
-        reportRefreshing?.invoke(isRefreshing)
         reportBack?.invoke(onBack)
     }
     Scaffold(
@@ -143,7 +123,7 @@ fun EverybuyScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-            .padding(top = padding.calculateTopPadding()),
+                    .padding(top = padding.calculateTopPadding()),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {
@@ -180,32 +160,6 @@ fun EverybuyScreen(
                 }
             }
         }
-    }
-}
-
-/** Thin accent wave kept in the persistent app bar while the active screen refreshes. */
-@Composable
-fun WavyProgressBar(modifier: Modifier = Modifier) {
-    val accent = MaterialTheme.colorScheme.primary
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "header-wave")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (Math.PI * 2).toFloat(),
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.LinearEasing),
-        ),
-        label = "wave-phase",
-    )
-    androidx.compose.foundation.Canvas(modifier.height(3.dp)) {
-        val amplitude = size.height * 0.32f
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(0f, size.height / 2f)
-            for (x in 0..size.width.toInt() step 3) {
-                val y = size.height / 2f + kotlin.math.sin(x / size.width * Math.PI * 4 + phase) .toFloat() * amplitude
-                lineTo(x.toFloat(), y)
-            }
-        }
-        drawPath(path, accent, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
     }
 }
 
