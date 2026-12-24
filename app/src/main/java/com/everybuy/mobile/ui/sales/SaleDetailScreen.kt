@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SwipeRefreshBox
@@ -64,10 +65,7 @@ import com.everybuy.mobile.data.SaleItemDto
             modifier = Modifier.fillMaxSize().padding(insets),
         ) {
         when (val current = state) {
-            SaleDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading sale…", Modifier.padding(top = 12.dp))
-            }
+            SaleDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 4)
             SaleDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
             SaleDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("Sale not found", style = MaterialTheme.typography.titleLarge)

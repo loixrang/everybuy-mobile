@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.stock
 
+import com.everybuy.mobile.ui.components.SkeletonFormPane
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +56,7 @@ import java.math.BigDecimal
     LaunchedEffect(state) { if (state is ReceiveStockState.SessionExpired) onSessionExpired() }
     Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text("Receive stock") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
         when (val current = state) {
-            ReceiveStockState.Loading -> Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { ExpressiveLoadingIndicator(); Text("Loading products…", Modifier.padding(top = 12.dp)) }
+            ReceiveStockState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 4)
             ReceiveStockState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
             is ReceiveStockState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -80,10 +81,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
             modifier = Modifier.fillMaxSize().padding(insets),
         ) {
         when (val current = state) {
-            StockTakeDetailState.Loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                ExpressiveLoadingIndicator()
-                Text("Loading stocktake…", Modifier.padding(top = 12.dp))
-            }
+            StockTakeDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 5)
             StockTakeDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))
             is StockTakeDetailState.Failed -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(current.message, color = MaterialTheme.colorScheme.error)

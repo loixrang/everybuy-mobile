@@ -37,7 +37,8 @@ import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonListPane
+import com.everybuy.mobile.ui.components.listBottomPadding
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.TonalCard
@@ -63,9 +64,13 @@ fun AuditScreen(
         isRefreshing = refreshing,
     ) { padding ->
         when (val current = state) {
-            AuditState.Loading -> LoadingPane(
-                message = stringResource(R.string.audit_loading),
+            AuditState.Loading -> SkeletonListPane(
                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = listBottomPadding()),
+                showSearch = true,
+                showChips = false,
+                showSectionHeader = true,
+                rows = 6,
             )
             AuditState.SessionExpired -> Text(
                 text = stringResource(R.string.session_expired),

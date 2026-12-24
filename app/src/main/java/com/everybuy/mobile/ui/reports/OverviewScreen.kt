@@ -61,7 +61,12 @@ import com.everybuy.mobile.data.ProfitReportDto
 import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
 import com.everybuy.mobile.ui.components.EverybuyScreen
-import com.everybuy.mobile.ui.components.LoadingPane
+import com.everybuy.mobile.ui.components.SkeletonAdaptiveStatTiles
+import com.everybuy.mobile.ui.components.SkeletonGroup
+import com.everybuy.mobile.ui.components.SkeletonListPane
+import com.everybuy.mobile.ui.components.SkeletonListRow
+import com.everybuy.mobile.ui.components.SkeletonSectionHeader
+import com.everybuy.mobile.ui.components.SkeletonStatColumn
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.StatTile
@@ -216,7 +221,16 @@ private fun TodayPanel(
     modifier: Modifier = Modifier,
 ) {
     when (state) {
-        OverviewState.Loading -> LoadingPane(stringResource(R.string.overview_loading), modifier)
+        OverviewState.Loading -> SkeletonListPane(
+            modifier = modifier,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding),
+            statCards = 4,
+            adaptiveStats = true,
+            showSearch = false,
+            showChips = false,
+            showSectionHeader = true,
+            rows = 4,
+        )
         is OverviewState.Failed -> ErrorPane(state.message, if (state.forbidden) null else onRetry, modifier)
         is OverviewState.Ready -> {
             val report = state.report
@@ -473,7 +487,15 @@ private fun MonthlyPanel(
     ) {
         item { MonthHeader(month, onMonthChange) }
         when (state) {
-            MonthlyReportState.Loading -> item { LoadingPane(stringResource(R.string.loading)) }
+            MonthlyReportState.Loading -> item(key = "monthly-loading") {
+                SkeletonGroup(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SkeletonStatColumn(count = 2)
+                        SkeletonSectionHeader()
+                        repeat(4) { SkeletonListRow(lines = 2, showBadge = false) }
+                    }
+                }
+            }
             MonthlyReportState.SessionExpired -> item { ErrorPane(stringResource(R.string.session_expired), onRetry) }
             is MonthlyReportState.Failed -> item { ErrorPane(state.message, onRetry) }
             is MonthlyReportState.Ready -> {
@@ -507,7 +529,15 @@ private fun ProfitPanel(
     ) {
         item { MonthHeader(month, onMonthChange) }
         when (state) {
-            ProfitReportState.Loading -> item { LoadingPane(stringResource(R.string.loading)) }
+            ProfitReportState.Loading -> item(key = "profit-loading") {
+                SkeletonGroup(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SkeletonStatColumn(count = 2)
+                        SkeletonSectionHeader()
+                        repeat(4) { SkeletonListRow(lines = 2, showBadge = false) }
+                    }
+                }
+            }
             ProfitReportState.SessionExpired -> item { ErrorPane(stringResource(R.string.session_expired), onRetry) }
             is ProfitReportState.Failed -> item { ErrorPane(state.message, onRetry) }
             is ProfitReportState.Ready -> {
