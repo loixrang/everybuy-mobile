@@ -7,16 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import androidx.compose.material3.Button
@@ -31,12 +30,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,20 +71,20 @@ import androidx.hilt.navigation.compose.hiltViewModel
         CatalogKind.BRANDS -> ready?.brands?.map { Triple(it.id, it.name, it.active) } ?: emptyList()
     }
 
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(
-            title = { Column { Text("Categories & brands"); Text("Organise products used in your inventory", style = MaterialTheme.typography.labelMedium) } },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh catalog") } },
-        )
-    }, floatingActionButton = {
+    EverybuyNestedScreen(
+        title = "Categories & brands",
+        subtitle = "Organise products used in your inventory",
+        onBack = onBack,
+        actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh catalog") } },
+        floatingActionButton = {
         if (ready != null) {
             Button(onClick = { viewModel.clearFeedback(); showAdd = true }) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(if (kind == CatalogKind.CATEGORIES) "Add category" else "Add brand")
             }
-        }
-    }) { insets ->
+            }
+        },
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             CatalogState.Loading -> SkeletonListPane(

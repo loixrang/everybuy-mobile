@@ -1,6 +1,5 @@
 package com.everybuy.mobile.ui.stocktakes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import androidx.compose.material3.Button
@@ -29,15 +26,11 @@ import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,7 +47,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.everybuy.mobile.core.util.formatLagosDateTime
-import com.everybuy.mobile.data.StockTakeDetailDto
 import com.everybuy.mobile.data.StockTakeItemDto
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,9 +65,10 @@ import com.everybuy.mobile.data.StockTakeItemDto
     RefreshOnResume(id) { viewModel.load(id) }
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is StockTakeDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(title = { Text("Stocktake") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
-    }) { insets ->
+    EverybuyNestedScreen(
+        title = "Stocktake",
+        onBack = onBack,
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             StockTakeDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 5)

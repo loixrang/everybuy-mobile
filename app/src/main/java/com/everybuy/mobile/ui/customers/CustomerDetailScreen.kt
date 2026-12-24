@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,11 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
@@ -37,10 +36,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -88,13 +85,11 @@ import kotlinx.coroutines.launch
     RefreshOnResume(id) { viewModel.load(id) }
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is CustomerDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(
-            title = { Text("Customer statement") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            actions = { IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit customer") } },
-        )
-    }) { insets ->
+    EverybuyNestedScreen(
+        title = "Customer statement",
+        onBack = onBack,
+        actions = { IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit customer") } },
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             CustomerDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 4)

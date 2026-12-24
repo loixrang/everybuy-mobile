@@ -7,27 +7,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonDetailPane
-import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,9 +47,10 @@ import com.everybuy.mobile.data.StockMovementDto
     RefreshOnResume(id) { viewModel.load(id) }
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is StockMovementDetailState.SessionExpired) onSessionExpired() }
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(title = { Text("Movement details") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
-    }) { insets ->
+    EverybuyNestedScreen(
+        title = "Movement details",
+        onBack = onBack,
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             StockMovementDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 3)
