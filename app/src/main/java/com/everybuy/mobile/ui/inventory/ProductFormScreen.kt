@@ -1,8 +1,8 @@
 package com.everybuy.mobile.ui.inventory
 
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonFormPane
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,20 +16,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,7 +47,10 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
         if (state is ProductFormState.Saved) onSaved((state as ProductFormState.Saved).productId)
         if ((state as? ProductFormState.Failed)?.message?.let { "401" in it || "session has expired" in it.lowercase() } == true || (state as? ProductFormState.Ready)?.sessionExpired == true) onSessionExpired()
     }
-    Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text(if (id == null) "Add product" else "Edit product") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }) }) { insets ->
+    EverybuyNestedScreen(
+        title = if (id == null) "Add product" else "Edit product",
+        onBack = onBack,
+    ) { insets ->
         when (val current = state) {
             ProductFormState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 5)
             is ProductFormState.Failed -> Column(Modifier.fillMaxSize().padding(insets).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

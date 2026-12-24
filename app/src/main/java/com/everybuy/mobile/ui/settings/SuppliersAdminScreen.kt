@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -16,9 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonListPane
 import com.everybuy.mobile.ui.components.GlassAlertDialog as AlertDialog
 import androidx.compose.material3.Button
@@ -33,10 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,20 +67,20 @@ import com.everybuy.mobile.data.SupplierDto
     LaunchedEffect(state) { if (state is SuppliersAdminState.SessionExpired) onSessionExpired() }
     LaunchedEffect(ready?.saved) { if (ready?.saved == true) { showForm = false; editing = null } }
 
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(
-            title = { Column { Text("Suppliers"); Text("Contacts used when receiving stock", style = MaterialTheme.typography.labelMedium) } },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh suppliers") } },
-        )
-    }, floatingActionButton = {
+    EverybuyNestedScreen(
+        title = "Suppliers",
+        subtitle = "Contacts used when receiving stock",
+        onBack = onBack,
+        actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh suppliers") } },
+        floatingActionButton = {
         if (ready != null) {
             Button(onClick = { viewModel.clearFeedback(); editing = null; showForm = true }) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text("Add supplier")
             }
-        }
-    }) { insets ->
+            }
+        },
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             SuppliersAdminState.Loading -> SkeletonListPane(

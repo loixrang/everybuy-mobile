@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,9 +87,12 @@ fun <T> SheetSelect(
             else -> null
         },
         trailingIcon = {
-            IconButton(onClick = { expanded = true }, enabled = enabled) {
-                Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose $label")
-            }
+            DropdownChevronButton(
+                expanded = expanded,
+                onClick = { expanded = true },
+                contentDescription = "Choose $label",
+                enabled = enabled,
+            )
         },
         shape = MaterialTheme.shapes.large,
     )

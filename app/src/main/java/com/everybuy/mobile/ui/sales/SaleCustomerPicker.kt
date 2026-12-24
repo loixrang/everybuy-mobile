@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.everybuy.mobile.core.util.formatNaira
 import com.everybuy.mobile.core.util.matchesSearch
 import com.everybuy.mobile.data.CustomerListItemDto
+import com.everybuy.mobile.ui.components.DropdownChevronButton
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.GlassModalBottomSheet
 import com.everybuy.mobile.ui.components.SheetHeader
@@ -78,37 +79,49 @@ fun SaleCustomerPicker(
         initialValue = androidx.compose.material3.SheetValue.Hidden,
     )
 
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) {
-                mode = if (selectedCustomerId == null) CustomerMode.WALK_IN else CustomerMode.CUSTOMER
-                sheetOpen = true
-            },
-    ) {
-        OutlinedTextField(
-            value = selectedCustomer?.name ?: if (selectedCustomerId == null) "Walk-in customer" else "Customer added",
-            onValueChange = {},
-            modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
-            label = { Text("Customer") },
-            enabled = false,
-            singleLine = true,
-            supportingText = {
-                when {
-                    selectedCustomer == null && selectedCustomerId == null -> Text("Full payment")
-                    balance != null -> Text(balance.text, color = balance.color)
-                }
-            },
-            trailingIcon = { Icon(Icons.Rounded.ExpandMore, contentDescription = null) },
-            shape = MaterialTheme.shapes.large,
-            colors = OutlinedTextFieldDefaults.colors(
-                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                disabledContainerColor = Color.Transparent,
-                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+    fun openPicker() {
+        mode = if (selectedCustomerId == null) CustomerMode.WALK_IN else CustomerMode.CUSTOMER
+        sheetOpen = true
+    }
+
+    Box(modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = "Choose customer") { openPicker() },
+        ) {
+            OutlinedTextField(
+                value = selectedCustomer?.name ?: if (selectedCustomerId == null) "Walk-in customer" else "Customer added",
+                onValueChange = {},
+                modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
+                label = { Text("Customer") },
+                enabled = false,
+                singleLine = true,
+                supportingText = {
+                    when {
+                        selectedCustomer == null && selectedCustomerId == null -> Text("Full payment")
+                        balance != null -> Text(balance.text, color = balance.color)
+                    }
+                },
+                trailingIcon = { Spacer(Modifier.size(48.dp)) },
+                shape = MaterialTheme.shapes.large,
+                colors = OutlinedTextFieldDefaults.colors(
+                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                    disabledContainerColor = Color.Transparent,
+                    disabledBorderColor = MaterialTheme.colorScheme.outline,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
+        DropdownChevronButton(
+            expanded = sheetOpen,
+            onClick = { openPicker() },
+            contentDescription = "Choose customer",
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 4.dp, top = 4.dp),
         )
     }
 

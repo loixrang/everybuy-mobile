@@ -1,8 +1,8 @@
 package com.everybuy.mobile.ui.sales
 
+import com.everybuy.mobile.ui.components.EverybuyNestedScreen
 import com.everybuy.mobile.ui.components.SkeletonFormPane
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,22 +19,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,9 +69,10 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
     val state by viewModel.state.collectAsState()
     var productSearchQuery by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is RecordSaleState.SessionExpired) onSessionExpired() }
-    Scaffold(modifier = Modifier.imePadding(), topBar = {
-        TopAppBar(title = { Text("Record sale") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } })
-    }) { insets ->
+    EverybuyNestedScreen(
+        title = "Record sale",
+        onBack = onBack,
+    ) { insets ->
         when (val current = state) {
             RecordSaleState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 4)
             RecordSaleState.SessionExpired -> Text("Your session has expired.", Modifier.padding(insets).padding(24.dp))
