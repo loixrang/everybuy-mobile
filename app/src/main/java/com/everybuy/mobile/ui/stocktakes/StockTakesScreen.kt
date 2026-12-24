@@ -79,7 +79,6 @@ fun StockTakesScreen(
         title = stringResource(R.string.counts_title),
         subtitle = stringResource(R.string.counts_subtitle),
         onBack = onBack,
-        onRefresh = viewModel::refresh,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

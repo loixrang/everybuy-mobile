@@ -21,7 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.RefreshOnResume
-import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,13 +49,10 @@ import com.everybuy.mobile.data.StockMovementDto
     val state by viewModel.state.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
     RefreshOnResume(id) { viewModel.load(id) }
+    ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is ProductDetailState.SessionExpired) onSessionExpired() }
     Scaffold(modifier = Modifier.imePadding(), topBar = { TopAppBar(title = { Text("Product details") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } }, actions = { if (isOwner) TextButton(onClick = onEdit) { Text("Edit") } }) }) { insets ->
-        SwipeRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             ProductDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 4)
             ProductDetailState.NotFound -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { Text("Product not found", style = MaterialTheme.typography.titleLarge); TextButton(onClick = onBack) { Text("Back to inventory") } }

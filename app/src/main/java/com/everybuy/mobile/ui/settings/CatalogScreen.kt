@@ -23,7 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
-import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +65,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
     val ready = state as? CatalogState.Ready
 
     RefreshOnResume { viewModel.refresh() }
+    ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is CatalogState.SessionExpired) onSessionExpired() }
     LaunchedEffect(ready?.created) { if (ready?.created == true) showAdd = false }
 
@@ -87,11 +88,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
             }
         }
     }) { insets ->
-        SwipeRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             CatalogState.Loading -> SkeletonListPane(
                 showSearch = false,

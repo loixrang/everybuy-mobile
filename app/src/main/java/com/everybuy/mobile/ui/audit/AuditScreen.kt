@@ -60,7 +60,6 @@ fun AuditScreen(
         title = stringResource(R.string.audit_title),
         subtitle = stringResource(R.string.audit_subtitle),
         onBack = onBack,
-        onRefresh = viewModel::refresh,
         isRefreshing = refreshing,
     ) { padding ->
         when (val current = state) {

@@ -3,12 +3,8 @@ package com.everybuy.mobile.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,7 +33,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +85,8 @@ import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
 import com.everybuy.mobile.ui.components.LocalNavigationRailVisible
 import com.everybuy.mobile.ui.components.LocalShellRefreshing
 import com.everybuy.mobile.ui.components.LocalShellBack
-import com.everybuy.mobile.ui.components.LocalShellManualRefresh
+import com.everybuy.mobile.ui.components.ShellRefreshReporter
+import com.everybuy.mobile.ui.theme.rememberSystemAnimationsEnabled
 import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
 import com.everybuy.mobile.ui.components.glass
 import com.everybuy.mobile.ui.components.hazeBlurEnabled
@@ -119,6 +115,11 @@ import com.everybuy.mobile.ui.stock.StockMovementsScreen
 import com.everybuy.mobile.ui.stocktakes.StockTakeDetailScreen
 import com.everybuy.mobile.ui.stocktakes.StockTakesScreen
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+private val ShellHeaderHeight = 64.dp
 
 private data class MainDestination(
     val route: String?,
@@ -157,9 +158,9 @@ fun AuthenticatedApp(
     val useRail = showChrome && widthAtLeastMedium
     val hazeState = rememberHazeState(blurEnabled = hazeBlurEnabled())
     var moreSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var shellRefreshing by remember { mutableStateOf(false) }
+    val refreshReporter = remember { ShellRefreshReporter() }
+    val shellRefreshing = refreshReporter.isRefreshing
     var shellBack by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var shellPulling by remember { mutableStateOf(false) }
     fun navigateTo(route: String) {
         navController.navigate(route) {
             launchSingleTop = true
@@ -172,9 +173,8 @@ fun AuthenticatedApp(
         LocalAppHazeState provides hazeState,
         LocalBottomChromeHeight provides if (showChrome && !useRail) 80.dp else 0.dp,
         LocalNavigationRailVisible provides useRail,
-        LocalShellRefreshing provides { shellRefreshing = it },
+        LocalShellRefreshing provides refreshReporter,
         LocalShellBack provides { shellBack = it },
-        LocalShellManualRefresh provides { shellPulling = it },
     ) {
         if (useRail) {
             val railState = rememberWideNavigationRailState(
@@ -183,7 +183,7 @@ fun AuthenticatedApp(
             LaunchedEffect(widthAtLeastExpanded) {
                 if (widthAtLeastExpanded) railState.expand() else railState.collapse()
             }
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                 WideNavigationRail(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -213,14 +213,14 @@ fun AuthenticatedApp(
                         onSignOut = onSignOut,
                         setTheme = setTheme,
                         setFont = setFont,
-                        modifier = Modifier.fillMaxSize().padding(top = 64.dp),
+                        modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
                         onOpenSettings = { navController.navigate("settings") },
                     )
-                    if (destination != null) ShellHeader(shellBack, shellRefreshing && !shellPulling, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
+                    if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
                 }
             }
         } else {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                 NavGraph(
                     navController = navController,
                     user = user,
@@ -230,10 +230,10 @@ fun AuthenticatedApp(
                     onSignOut = onSignOut,
                     setTheme = setTheme,
                     setFont = setFont,
-                    modifier = Modifier.fillMaxSize().padding(top = 64.dp),
+                    modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
                     onOpenSettings = { navController.navigate("settings") },
                 )
-                if (destination != null) ShellHeader(shellBack, shellRefreshing && !shellPulling, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
+                if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
                 if (showChrome) {
                     Box(
                         Modifier
@@ -328,29 +328,36 @@ private fun ShellHeader(
     onProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animationsEnabled = remember { systemAnimationsEnabled() }
-    val pulseActive = refreshing && animationsEnabled
-    val pulseTransition = rememberInfiniteTransition(label = "bag-pulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.92f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 550, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "bag-pulse-scale",
-    )
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 550, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "bag-pulse-alpha",
-    )
-    val bagScale = if (pulseActive) pulseScale else 1f
-    val bagAlpha = if (pulseActive) pulseAlpha else 1f
+    val animationsEnabled = rememberSystemAnimationsEnabled()
+    val motionScheme = MaterialTheme.motionScheme
+    val bagScale = remember { Animatable(1f) }
+    val bagAlpha = remember { Animatable(1f) }
+    LaunchedEffect(refreshing, animationsEnabled, motionScheme) {
+        if (!animationsEnabled) {
+            bagScale.snapTo(1f)
+            bagAlpha.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (!refreshing) {
+            launch { bagScale.animateTo(1f, motionScheme.slowEffectsSpec()) }
+            launch { bagAlpha.animateTo(1f, motionScheme.slowEffectsSpec()) }
+            return@LaunchedEffect
+        }
+        // Let very fast refreshes finish before showing motion, avoiding a brief flash.
+        delay(180)
+        launch {
+            while (isActive) {
+                bagScale.animateTo(0.94f, motionScheme.slowSpatialSpec())
+                bagScale.animateTo(1f, motionScheme.slowSpatialSpec())
+            }
+        }
+        launch {
+            while (isActive) {
+                bagAlpha.animateTo(0.72f, motionScheme.slowEffectsSpec())
+                bagAlpha.animateTo(1f, motionScheme.slowEffectsSpec())
+            }
+        }
+    }
     Column(modifier.fillMaxWidth()) {
         TopAppBar(
             title = {
@@ -364,9 +371,9 @@ private fun ShellHeader(
                         modifier = Modifier
                             .size(32.dp)
                             .graphicsLayer {
-                                scaleX = bagScale
-                                scaleY = bagScale
-                                alpha = bagAlpha
+                                scaleX = bagScale.value
+                                scaleY = bagScale.value
+                                alpha = bagAlpha.value
                             },
                     ) {
                         Icon(Icons.Rounded.ShoppingBag, null, Modifier.padding(7.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -387,7 +394,7 @@ private fun ShellHeader(
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth().height(61.dp),
+            modifier = Modifier.fillMaxWidth().height(ShellHeaderHeight),
         )
     }
 }

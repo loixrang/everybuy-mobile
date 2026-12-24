@@ -126,7 +126,6 @@ fun SettingsScreen(
         title = stringResource(R.string.settings_title),
         subtitle = userName,
         onBack = onBack,
-        onRefresh = { viewModel.refresh() },
         isRefreshing = refreshing,
     ) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

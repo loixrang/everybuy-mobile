@@ -121,7 +121,6 @@ fun StockMovementsScreen(
         title = stringResource(R.string.history_title),
         subtitle = stringResource(R.string.history_subtitle),
         onBack = onBack,
-        onRefresh = viewModel::refresh,
         isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {

@@ -28,7 +28,7 @@ import androidx.compose.material3.CardDefaults
 import com.everybuy.mobile.ui.components.SkeletonDetailPane
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.RefreshOnResume
-import com.everybuy.mobile.ui.components.SwipeRefreshBox
+import com.everybuy.mobile.ui.components.ReportShellRefreshing
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
     val state by viewModel.state.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
     RefreshOnResume(id) { viewModel.load(id) }
+    ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is CustomerDetailState.SessionExpired) onSessionExpired() }
     Scaffold(modifier = Modifier.imePadding(), topBar = {
         TopAppBar(
@@ -94,11 +95,7 @@ import kotlinx.coroutines.launch
             actions = { IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit customer") } },
         )
     }) { insets ->
-        SwipeRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {
             CustomerDetailState.Loading -> SkeletonDetailPane(modifier = Modifier.fillMaxSize(), rows = 4)
             CustomerDetailState.SessionExpired -> Text("Your session has expired.", Modifier.padding(24.dp))

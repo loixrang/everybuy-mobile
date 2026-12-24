@@ -85,7 +85,6 @@ fun ExpensesScreen(
         title = stringResource(R.string.expenses_title),
         subtitle = stringResource(R.string.expenses_subtitle),
         onBack = onBack,
-        onRefresh = viewModel::refresh,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(
