@@ -22,7 +22,11 @@ def main() -> None:
         )
 
     tag, expected_version_name, version_code_arg, destination_arg = sys.argv[1:]
-    if not re.fullmatch(r"v?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag):
+    tag_pattern = (
+        r"v?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+        r"(?:-(?:dev|alpha|beta|rc)\.[1-9][0-9]*)?"
+    )
+    if not re.fullmatch(tag_pattern, tag):
         fail(f"Unsupported release tag for APK filenames: {tag}")
     try:
         expected_version_code = int(version_code_arg)
