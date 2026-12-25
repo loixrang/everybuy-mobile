@@ -137,17 +137,18 @@ fun OverviewScreen(
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Text(stringResource(R.string.overview_record_sale), modifier = Modifier.padding(start = 8.dp))
             }
+            val tabSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .glass(LocalAppHazeState.current),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+                color = tabSurfaceColor,
             ) {
                 PrimaryTabRow(
                     selectedTabIndex = tab.ordinal,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = tabSurfaceColor,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     divider = {},
                 ) {
