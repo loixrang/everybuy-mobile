@@ -11,7 +11,7 @@ object UpdateVersionLogic {
     const val REPOSITORY_OWNER = "loixrang"
     const val REPOSITORY_NAME = "everybuy-mobile"
     const val RELEASES_API_URL =
-        "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases?per_page=30"
+        "https://api.github.com/repos/$REPOSITORY_OWNER/$REPOSITORY_NAME/releases"
 
     const val FALLBACK_RELEASE_NOTES = "No release notes were provided for this version."
 
@@ -177,7 +177,9 @@ object UpdateVersionLogic {
      */
     private fun matchesAbiToken(fileName: String, token: String): Boolean {
         val lower = fileName.lowercase()
-        val pattern = Regex("""(?:^|[-_.])""" + Regex.escape(token) + """(?:[-_.]|\.apk$)""")
+        // `_` can join an ABI to its bitness suffix (x86_64), so it is not a
+        // trailing boundary when matching the shorter x86 token.
+        val pattern = Regex("""(?:^|[-_.])""" + Regex.escape(token) + """(?:[-.]|\.apk$)""")
         return pattern.containsMatchIn(lower)
     }
 

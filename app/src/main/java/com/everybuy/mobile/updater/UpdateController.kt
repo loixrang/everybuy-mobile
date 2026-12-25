@@ -44,6 +44,7 @@ class UpdateController @Inject constructor(
     val state: StateFlow<UpdaterUiState> = _state.asStateFlow()
 
     private var downloadJob: Job? = null
+    private val checkGate = UpdateCheckGate()
     private var autoCheckStarted = false
     private var waitingForInstallPermission = false
 
@@ -79,16 +80,14 @@ class UpdateController @Inject constructor(
                 )
                 return@launch
             }
-            performCheck(userInitiated = false, channelOverride = channel)
+            startCheck(userInitiated = false, channelOverride = channel)
         }
     }
 
     /** Manual check triggered from Settings. */
     fun checkNow() {
-        if (_state.value.status is UpdateStatus.Checking || _state.value.status is UpdateStatus.Downloading) return
-        scope.launch {
-            performCheck(userInitiated = true, channelOverride = _state.value.channel)
-        }
+        if (_state.value.status is UpdateStatus.Downloading) return
+        startCheck(userInitiated = true, channelOverride = _state.value.channel)
     }
 
     fun selectChannel(channel: UpdateChannel) {
@@ -106,7 +105,7 @@ class UpdateController @Inject constructor(
                     userInitiated = false,
                 )
             }
-            performCheck(userInitiated = false, channelOverride = channel, showPromptOnUpdate = false)
+            startCheck(userInitiated = false, channelOverride = channel, showPromptOnUpdate = false)
         }
     }
 
@@ -293,11 +292,14 @@ class UpdateController @Inject constructor(
         showPromptOnUpdate: Boolean = true,
     ) {
         val stored = preferences.readSnapshot()
-        if (userInitiated) {
-            _state.update { it.copy(status = UpdateStatus.Checking) }
-        }
+        _state.update { it.copy(status = UpdateStatus.Checking) }
 
-        val outcome = client.fetchReleases(etag = stored.etag)
+        var outcome = client.fetchReleases(etag = stored.etag)
+        if (UpdateCheckPolicy.shouldRetryWithoutEtag(outcome, stored.cachedReleases)) {
+            // A stale ETag without its matching cached payload cannot be evaluated. Retry once
+            // without the validator so GitHub returns a full, usable release document.
+            outcome = client.fetchReleases(etag = null)
+        }
         val now = System.currentTimeMillis()
         when (outcome) {
             is FetchReleasesOutcome.Success -> {
@@ -316,6 +318,14 @@ class UpdateController @Inject constructor(
                 )
             }
             FetchReleasesOutcome.NotModified -> {
+                if (!UpdateCheckPolicy.canUseCachedReleases(outcome, stored.cachedReleases)) {
+                    if (userInitiated) {
+                        _state.update {
+                            it.copy(status = UpdateStatus.Error("GitHub returned 304, but no cached releases are available. Try checking again.", canRetry = true))
+                        }
+                    }
+                    return
+                }
                 preferences.touchLastChecked(now)
                 _state.update { it.copy(lastCheckedAtMillis = now) }
                 evaluateAndApply(
@@ -327,19 +337,34 @@ class UpdateController @Inject constructor(
                 )
             }
             is FetchReleasesOutcome.Failure -> {
-                if (userInitiated) {
-                    _state.update {
-                        it.copy(status = UpdateStatus.Error(outcome.message, canRetry = !outcome.isRateLimited))
-                    }
-                } else if (stored.cachedReleases.isNotEmpty()) {
+                if (UpdateCheckPolicy.canUseCachedReleases(outcome, stored.cachedReleases)) {
                     evaluateAndApply(
                         releases = stored.cachedReleases,
                         channel = channelOverride,
-                        dismissedTag = stored.dismissedTag,
-                        userInitiated = false,
-                        showPromptOnUpdate = false,
+                        dismissedTag = if (userInitiated) null else stored.dismissedTag,
+                        userInitiated = userInitiated,
+                        showPromptOnUpdate = showPromptOnUpdate,
                     )
+                } else if (userInitiated) {
+                    _state.update {
+                        it.copy(status = UpdateStatus.Error(outcome.message, canRetry = !outcome.isRateLimited))
+                    }
                 }
+            }
+        }
+    }
+
+    private fun startCheck(
+        userInitiated: Boolean,
+        channelOverride: UpdateChannel,
+        showPromptOnUpdate: Boolean = true,
+    ) {
+        if (!checkGate.tryStart()) return
+        scope.launch {
+            try {
+                performCheck(userInitiated, channelOverride, showPromptOnUpdate)
+            } finally {
+                checkGate.finish()
             }
         }
     }

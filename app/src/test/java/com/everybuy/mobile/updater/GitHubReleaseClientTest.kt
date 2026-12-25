@@ -30,8 +30,23 @@ class GitHubReleaseClientTest {
     }
 
     @Test
+    fun requestUsesExactRepositoryEndpointAndRequiredHeaders() {
+        val request = GitHubReleaseClient.buildReleasesRequest()
+        assertEquals("https://api.github.com/repos/loixrang/everybuy-mobile/releases", request.url.toString())
+        assertEquals("application/vnd.github+json", request.header("Accept"))
+        assertTrue(request.header("User-Agent").orEmpty().startsWith("Everybuy-Android/"))
+        assertFalse(request.header("User-Agent").isNullOrBlank())
+    }
+
+    @Test
+    fun conditionalRequestCarriesEtag() {
+        val request = GitHubReleaseClient.buildReleasesRequest("\"release-etag\"")
+        assertEquals("\"release-etag\"", request.header("If-None-Match"))
+    }
+
+    @Test
     fun mapsNotModifiedResponse() {
-        val outcome = GitHubReleaseClient.mapFetchResponse(buildResponse(304), json)
+        val outcome = GitHubReleaseClient.mapFetchResponse(buildResponse(304), json, logDebug = false)
         assertTrue(outcome is FetchReleasesOutcome.NotModified)
     }
 
@@ -40,6 +55,7 @@ class GitHubReleaseClientTest {
         val forbiddenRateLimited = GitHubReleaseClient.mapFetchResponse(
             buildResponse(403, headers = mapOf("X-RateLimit-Remaining" to "0")),
             json,
+            logDebug = false,
         ) as FetchReleasesOutcome.Failure
         assertTrue(forbiddenRateLimited.isRateLimited)
         assertTrue(forbiddenRateLimited.message.contains("rate limit", ignoreCase = true))
@@ -47,8 +63,57 @@ class GitHubReleaseClientTest {
         val tooManyRequests = GitHubReleaseClient.mapFetchResponse(
             buildResponse(429),
             json,
+            logDebug = false,
         ) as FetchReleasesOutcome.Failure
         assertTrue(tooManyRequests.isRateLimited)
+
+        val bodySignalsRateLimit = GitHubReleaseClient.classifyHttpError(
+            code = 403,
+            rateLimitRemaining = "12",
+            responseBody = """{"message":"API rate limit exceeded for this address."}""",
+        )
+        assertTrue(bodySignalsRateLimit.isRateLimited)
+    }
+
+    @Test
+    fun distinguishesNonRateLimitForbiddenAndNotFound() {
+        val forbidden = GitHubReleaseClient.classifyHttpError(
+            code = 403,
+            rateLimitRemaining = "49",
+            responseBody = """{"message":"Resource not accessible by integration"}""",
+        )
+        assertFalse(forbidden.isRateLimited)
+        assertTrue(forbidden.message.contains("denied"))
+        assertTrue(forbidden.message.contains("Resource not accessible"))
+
+        val notFound = GitHubReleaseClient.classifyHttpError(
+            code = 404,
+            rateLimitRemaining = "49",
+            responseBody = """{"message":"Not Found"}""",
+        )
+        assertFalse(notFound.isRateLimited)
+        assertTrue(notFound.message.contains("repository or releases endpoint"))
+    }
+
+    @Test
+    fun rateLimitMessageUsesRetryAfterOrResetTime() {
+        val now = 1_800_000_000_000L
+        val retryAfter = GitHubReleaseClient.classifyHttpError(
+            code = 429,
+            rateLimitRemaining = "10",
+            retryAfter = "120",
+            nowMillis = now,
+        )
+        assertTrue(retryAfter.message.contains("2 minutes"))
+
+        val reset = GitHubReleaseClient.classifyHttpError(
+            code = 403,
+            rateLimitRemaining = "0",
+            rateLimitReset = ((now / 1000L) + 3600L).toString(),
+            nowMillis = now,
+        )
+        assertTrue(reset.message.contains("1 hour"))
+        assertEquals(3600L, GitHubReleaseClient.retryDelaySeconds(null, ((now / 1000L) + 3600L).toString(), now))
     }
 
     @Test
@@ -56,6 +121,7 @@ class GitHubReleaseClientTest {
         val serverError = GitHubReleaseClient.mapFetchResponse(
             buildResponse(503),
             json,
+            logDebug = false,
         ) as FetchReleasesOutcome.Failure
         assertFalse(serverError.isRateLimited)
         assertTrue(serverError.message.contains("503"))
@@ -63,6 +129,7 @@ class GitHubReleaseClientTest {
         val invalidJson = GitHubReleaseClient.mapFetchResponse(
             buildResponse(200, body = "{not-valid"),
             json,
+            logDebug = false,
         )
         assertTrue(invalidJson is FetchReleasesOutcome.Failure)
     }
@@ -90,6 +157,7 @@ class GitHubReleaseClientTest {
         val outcome = GitHubReleaseClient.mapFetchResponse(
             buildResponse(200, body = payload, headers = mapOf("ETag" to "\"abc123\"")),
             json,
+            logDebug = false,
         ) as FetchReleasesOutcome.Success
         assertEquals("\"abc123\"", outcome.etag)
         assertEquals(1, outcome.releases.size)
