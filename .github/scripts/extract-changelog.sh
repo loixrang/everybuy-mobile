@@ -2,8 +2,8 @@
 # Extract release notes from CHANGELOG.md, with a Git-history fallback.
 set -euo pipefail
 
-VERSION="${1:?version required (e.g. 1.0.0)}"
-TAG="${2:?tag required (e.g. v1.0.0)}"
+VERSION="${1:?version required (e.g. 2.13.0 or 2.13.0-dev.2)}"
+TAG="${2:?tag required (e.g. v2.13.0 or v2.13.0-dev.2)}"
 OUT_FILE="${3:?output file required}"
 CHANGELOG_FILE="${4:-CHANGELOG.md}"
 PREVIOUS_RELEASE_TAG="${5:-}"
@@ -23,8 +23,8 @@ fi
 extract_section() {
   local file="$1"
   local heading="$2"
-  awk -v heading="$heading" '
-    BEGIN { grab=0 }
+  HEADING="$heading" awk '
+    BEGIN { grab=0; heading=ENVIRON["HEADING"] }
     /^## \[/{
       if ($0 == "## [" heading "]") { grab=1; next }
       else if (grab) { exit }
@@ -51,12 +51,12 @@ fi
 if [[ -z "${NOTES//[[:space:]]/}" ]]; then
   echo "No CHANGELOG.md section found for [$VERSION]. Falling back to Git history between published releases." >&2
   echo "Tip: move ## [Unreleased] entries into ## [$VERSION] before publishing." >&2
-  if ! git rev-parse -q --verify "${TAG}^{commit}" >/dev/null 2>&1; then
+  if ! git rev-parse -q --verify --end-of-options "${TAG}^{commit}" >/dev/null 2>&1; then
     echo "Release tag '$TAG' is not available in this checkout; cannot build the changelog." >&2
     exit 1
   fi
   if [[ -n "$PREVIOUS_RELEASE_TAG" ]]; then
-    if ! git rev-parse -q --verify "${PREVIOUS_RELEASE_TAG}^{commit}" >/dev/null 2>&1; then
+    if ! git rev-parse -q --verify --end-of-options "${PREVIOUS_RELEASE_TAG}^{commit}" >/dev/null 2>&1; then
       echo "Previous published release tag '$PREVIOUS_RELEASE_TAG' is not available in this checkout." >&2
       exit 1
     fi
@@ -64,7 +64,7 @@ if [[ -z "${NOTES//[[:space:]]/}" ]]; then
   else
     RANGE="$TAG"
   fi
-  if ! NOTES="$(git log --pretty=format:'- %s' "$RANGE")"; then
+  if ! NOTES="$(git log --pretty=format:'- %s' "$RANGE" --)"; then
     echo "Could not read Git history for release range '$RANGE'." >&2
     exit 1
   fi

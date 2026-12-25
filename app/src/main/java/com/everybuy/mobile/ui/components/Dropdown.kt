@@ -1,5 +1,6 @@
 package com.everybuy.mobile.ui.components
 
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -10,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,8 +39,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -150,8 +156,13 @@ fun <T> EverybuyDropdownField(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var lastDismissTimeMs by remember { mutableLongStateOf(0L) }
+    var suppressNextClick by remember { mutableStateOf(false) }
+    val currentExpanded by rememberUpdatedState(expanded)
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(enabled, expanded) {
+        if (!enabled) expanded = false
         if (!enabled || !expanded) query = ""
     }
 
@@ -169,6 +180,19 @@ fun <T> EverybuyDropdownField(
     val scheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    val justDismissed =
+                        lastDismissTimeMs > 0L &&
+                            SystemClock.uptimeMillis() - lastDismissTimeMs < 200L
+                    suppressNextClick = currentExpanded || justDismissed
+                }
+                is PressInteraction.Cancel -> suppressNextClick = false
+            }
+        }
+    }
 
     val borderColor = when {
         error != null -> scheme.error
@@ -247,13 +271,108 @@ fun <T> EverybuyDropdownField(
                             enabled = enabled,
                             role = Role.DropdownList,
                             onClickLabel = if (expanded) "Collapse $label" else "Expand $label",
-                            onClick = { expanded = !expanded },
+                            onClick = {
+                                if (suppressNextClick) {
+                                    suppressNextClick = false
+                                    keyboard?.hide()
+                                    focusManager.clearFocus()
+                                    return@clickable
+                                }
+                                val nextExpanded = !expanded
+                                expanded = nextExpanded
+                                if (!nextExpanded) {
+                                    keyboard?.hide()
+                                    focusManager.clearFocus()
+                                }
+                            },
                         )
                         .semantics(mergeDescendants = true) {
                             contentDescription = label
                             stateDescription = stateLabel
                         },
                 )
+                DropdownMenu(
+                    expanded = expanded && enabled,
+                    onDismissRequest = {
+                        lastDismissTimeMs = SystemClock.uptimeMillis()
+                        expanded = false
+                    },
+                    modifier = Modifier.exposedDropdownSize(matchAnchorWidth = true),
+                    properties = PopupProperties(
+                        focusable = true,
+                        dismissOnBackPress = true,
+                        dismissOnClickOutside = true,
+                    ),
+                    shape = MaterialTheme.shapes.large,
+                    containerColor = scheme.surfaceContainer,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.65f)),
+                ) {
+                    val popupFocusManager = LocalFocusManager.current
+                    if (searchable) {
+                        ExpressiveSearchField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = searchPlaceholder,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
+                            onSearch = {
+                                keyboard?.hide()
+                                popupFocusManager.clearFocus()
+                            },
+                        )
+                    }
+                    if (filtered.isEmpty()) {
+                        Text(
+                            text = emptyMessage,
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        )
+                    } else {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            filtered.forEach { option ->
+                                key(option.key) {
+                                    SheetSelectRow(
+                                        label = option.label,
+                                        sublabel = option.sublabel,
+                                        sublabelColor = option.sublabelColor,
+                                        selected = option.value == selected,
+                                        leadingContent = option.leadingContent,
+                                        onClick = {
+                                            onSelect(option.value)
+                                            expanded = false
+                                            keyboard?.hide()
+                                            popupFocusManager.clearFocus()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (footerActionLabel != null && onFooterAction != null) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            color = scheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                        TextButton(
+                            onClick = {
+                                expanded = false
+                                keyboard?.hide()
+                                popupFocusManager.clearFocus()
+                                onFooterAction()
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null)
+                            Text(
+                                text = footerActionLabel,
+                                modifier = Modifier.padding(start = 8.dp),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
             }
             if (support != null) {
                 Text(
@@ -262,75 +381,6 @@ fun <T> EverybuyDropdownField(
                     color = supportColor,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
                 )
-            }
-        }
-
-        ExposedDropdownMenu(
-            expanded = expanded && enabled,
-            onDismissRequest = { expanded = false },
-            matchAnchorWidth = true,
-            shape = MaterialTheme.shapes.large,
-            containerColor = scheme.surfaceContainer,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
-            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.65f)),
-        ) {
-            if (searchable) {
-                ExpressiveSearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = searchPlaceholder,
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
-                    onSearch = { keyboard?.hide() },
-                )
-            }
-            if (filtered.isEmpty()) {
-                Text(
-                    text = emptyMessage,
-                    color = scheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                )
-            } else {
-                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    filtered.forEach { option ->
-                        key(option.key) {
-                            SheetSelectRow(
-                                label = option.label,
-                                sublabel = option.sublabel,
-                                sublabelColor = option.sublabelColor,
-                                selected = option.value == selected,
-                                leadingContent = option.leadingContent,
-                                onClick = {
-                                    onSelect(option.value)
-                                    expanded = false
-                                    keyboard?.hide()
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            if (footerActionLabel != null && onFooterAction != null) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    color = scheme.outlineVariant.copy(alpha = 0.5f),
-                )
-                TextButton(
-                    onClick = {
-                        expanded = false
-                        keyboard?.hide()
-                        onFooterAction()
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null)
-                    Text(
-                        text = footerActionLabel,
-                        modifier = Modifier.padding(start = 8.dp),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
             }
         }
     }

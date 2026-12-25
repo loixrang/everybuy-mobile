@@ -71,7 +71,7 @@ The workflow validates all four secrets, decodes the keystore to a permission-re
 
 1. Keep `CHANGELOG.md` current during development. Before releasing, move the included user-facing changes from `## [Unreleased]` into a version section such as `## [1.2.3]`, then start a fresh `## [Unreleased]` section. Use concise entries under `Added`, `Changed`, `Fixed`, or `Improved`.
 2. Merge the release commit into the repository’s configured default branch (shown in **Settings → Branches**).
-3. From that branch, create and push a stable semantic-version tag:
+3. From that branch, create and push a semantic-version tag (stable or numbered prerelease):
 
    ```bash
    DEFAULT_BRANCH="$(git remote show origin | sed -n 's/^  HEAD branch: //p')"
@@ -82,7 +82,15 @@ The workflow validates all four secrets, decodes the keystore to a permission-re
    git push origin v1.2.3
    ```
 
-   Supported tags are `MAJOR.MINOR.PATCH` (optionally prefixed with `v`), without prerelease/build suffixes. The workflow maps the tag deterministically to `versionName` and `versionCode`, and checks that the code exceeds every previously published stable release.
+   Supported tags are `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-<channel>.<n>` (optionally prefixed with `v`), where `<channel>` is one of `dev`, `alpha`, `beta`, or `rc` and `<n>` is a counter from `1` to `199` without leading zeros (for example `v2.13.0-dev.2`, `v2.13.0-alpha.1`, `v2.13.0-beta.2`, `v2.13.0-rc.1`, or `v2.13.0`). Component bounds are `major` `0..209`, `minor` `0..99`, and `patch` `0..99`.
+
+   The workflow maps each tag deterministically to `versionName` (without leading `v`) and Android `versionCode` using:
+
+   ```text
+   versionCode = major * 10_000_000 + minor * 100_000 + patch * 1_000 + stageCode
+   ```
+
+   where `stageCode` is `n` for `dev.<n>` (`1..199`), `200 + n` for `alpha.<n>` (`201..399`), `400 + n` for `beta.<n>` (`401..599`), `600 + n` for `rc.<n>` (`601..799`), and `999` for stable releases (slots `800..998` are reserved). This keeps all codes within `1..2100000000`, preserves strict SemVer ordering across channels, stays above previously published legacy codes, and checks that each new release exceeds every previously published non-draft release. Tags with a prerelease suffix are marked as GitHub **pre-releases** (`prerelease=true`). Note that the default-branch reachability check still applies to all release tags, so unmerged branch tags are rejected.
 4. On GitHub, create a Release using that existing tag and publish it. Drafts and edits do not run the pipeline.
 
 The workflow runs `testDebugUnitTest`, assembles the configured release variant, collects APKs from Android Gradle Plugin output metadata, and validates every APK with `apksigner` against the existing keystore’s certificate fingerprint. Current outputs are universal, ARM64, ARMv7, x86_64, and x86 APKs; filenames use the actual variants recorded by Gradle. It then uploads the versioned APKs and `CHANGELOG-v1.2.3.md` to that same release and updates its description with the generated notes. The changelog uses the matching version section when present; otherwise, the documented fallback lists Git commit subjects since the preceding published release (or all history for the first release), and fails if there are no changes to report. Its date comes from the GitHub release publication timestamp. Users can download the assets from the release’s **Assets** section.

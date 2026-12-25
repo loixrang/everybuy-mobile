@@ -76,9 +76,11 @@ jobs:
           VERSION_OUTPUT="$(.github/scripts/version-from-tag.sh "$TAG")"
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' <<< "$VERSION_OUTPUT")"
           VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' <<< "$VERSION_OUTPUT")"
+          IS_PRERELEASE="$(sed -n 's/^IS_PRERELEASE=//p' <<< "$VERSION_OUTPUT")"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Using versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+          echo "IS_PRERELEASE=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Using versionName=$VERSION_NAME versionCode=$VERSION_CODE prerelease=$IS_PRERELEASE"
 
       - name: Ensure versionCode increases
         id: releases
@@ -100,7 +102,7 @@ jobs:
           while IFS= read -r previous_tag; do
             [[ -z "$previous_tag" || "$previous_tag" == "$TAG" ]] && continue
             if ! previous_version="$(.github/scripts/version-from-tag.sh "$previous_tag" 2>/dev/null)"; then
-              echo "::error::Existing published release '$previous_tag' does not use a supported stable version tag."
+              echo "::error::Existing published release '$previous_tag' does not use a supported version tag."
               exit 1
             fi
             previous_code="$(sed -n 's/^VERSION_CODE=//p' <<< "$previous_version")"
@@ -120,9 +122,9 @@ jobs:
           done <<< "$RELEASE_TAGS"
           echo "previous_tag=$PREVIOUS_RELEASE_TAG" >> "$GITHUB_OUTPUT"
           if [[ -n "$PREVIOUS_RELEASE_TAG" ]]; then
-            echo "versionCode $VERSION_CODE is greater than every published stable release; most recent version is $PREVIOUS_RELEASE_TAG ($PREVIOUS_RELEASE_CODE)."
+            echo "versionCode $VERSION_CODE is greater than every published release; most recent version is $PREVIOUS_RELEASE_TAG ($PREVIOUS_RELEASE_CODE)."
           else
-            echo "No previous published stable releases; this is the first release."
+            echo "No previous published releases; this is the first release."
           fi
 
       - name: Set up JDK 17
@@ -255,10 +257,15 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           CHANGELOG_PATH: ${{ steps.changelog.outputs.path }}
           DIST_DIR: ${{ steps.apks.outputs.dir }}
+          IS_PRERELEASE: ${{ steps.version.outputs.IS_PRERELEASE }}
         run: |
           set -euo pipefail
           if [[ -z "$CHANGELOG_PATH" || ! -s "$CHANGELOG_PATH" ]]; then
             echo "::error::Release changelog is missing or empty; refusing to upload release assets."
+            exit 1
+          fi
+          if [[ "$IS_PRERELEASE" != "true" && "$IS_PRERELEASE" != "false" ]]; then
+            echo "::error::Invalid prerelease flag '$IS_PRERELEASE'."
             exit 1
           fi
           mapfile -t FILES < <(find "$DIST_DIR" -maxdepth 1 -type f -name '*.apk' | sort)
@@ -267,7 +274,8 @@ jobs:
             exit 1
           fi
           gh release upload "$TAG" "${FILES[@]}" --clobber
-          gh release edit "$TAG" --notes-file "$CHANGELOG_PATH"
+          gh release edit "$TAG" --notes-file "$CHANGELOG_PATH" --prerelease="$IS_PRERELEASE"
+          echo "Updated release $TAG (prerelease=$IS_PRERELEASE)"
           echo "Uploaded:"
           printf ' - %s\n' "${FILES[@]}"
 
