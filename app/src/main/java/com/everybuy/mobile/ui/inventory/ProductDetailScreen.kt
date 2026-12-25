@@ -46,8 +46,6 @@ import com.everybuy.mobile.data.StockMovementDto
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is ProductDetailState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Product details",
-        onBack = onBack,
         actions = { if (isOwner) TextButton(onClick = onEdit) { Text("Edit") } },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {

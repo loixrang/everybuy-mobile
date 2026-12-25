@@ -48,8 +48,14 @@ private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
  * Dialogs and sheets always use a high-opacity M3 surface. Blur is only a subtle enhancement
  * when the platform reliably applies it; otherwise the surface must remain solid and legible.
  */
-private fun ColorScheme.modalSurfaceColor(): Color =
-    if (surface.luminance() < 0.001f) surfaceContainerHighest else surfaceContainerHigh
+private fun ColorScheme.modalSurfaceColor(): Color = when {
+    // AMOLED: deep green-black container, still clearly distinct from pure #000000.
+    surface.luminance() < 0.001f -> surfaceContainer
+    // Dark: deeper than surfaceContainerHigh so the sheet does not read as washed-out gray.
+    surface.luminance() < 0.5f -> surfaceContainerLow
+    // Light: a deeper tonal surface distinct from the pale page background.
+    else -> surfaceContainerHighest
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +83,7 @@ fun GlassModalBottomSheet(
             alpha = if (subtleBlurEnabled) BLUR_SURFACE_ALPHA else SOLID_SURFACE_ALPHA,
         ),
         contentColor = scheme.onSurface,
-        tonalElevation = 8.dp,
+        tonalElevation = 0.dp,
         scrimColor = scheme.scrim.copy(alpha = MODAL_SCRIM_ALPHA),
         dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() },
     ) {
@@ -122,7 +128,7 @@ fun GlassAlertDialog(
         iconContentColor = scheme.primary,
         titleContentColor = scheme.onSurface,
         textContentColor = scheme.onSurfaceVariant,
-        tonalElevation = 8.dp,
+        tonalElevation = 0.dp,
         properties = properties,
     )
 }

@@ -56,7 +56,6 @@ import com.everybuy.mobile.ui.components.listBottomPadding
 @Composable
 fun StockTakesScreen(
     onOpenStockTake: (String) -> Unit,
-    onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: StockTakesViewModel = hiltViewModel(),
@@ -76,9 +75,7 @@ fun StockTakesScreen(
     }
 
     EverybuyScreen(
-        title = stringResource(R.string.counts_title),
         subtitle = stringResource(R.string.counts_subtitle),
-        onBack = onBack,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

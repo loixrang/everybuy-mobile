@@ -125,7 +125,6 @@ fun OverviewScreen(
         OverviewTab.PROFIT -> profitRefreshing
     }
     EverybuyScreen(
-        title = stringResource(R.string.overview_title),
         subtitle = stringResource(R.string.overview_subtitle),
         isRefreshing = isRefreshing,
     ) { padding ->

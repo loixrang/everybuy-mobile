@@ -46,7 +46,6 @@ import com.everybuy.mobile.ui.components.TonalCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuditScreen(
-    onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: AuditViewModel = hiltViewModel(),
 ) {
@@ -57,9 +56,7 @@ fun AuditScreen(
     LaunchedEffect(state) { if (state is AuditState.SessionExpired) onSessionExpired() }
 
     EverybuyScreen(
-        title = stringResource(R.string.audit_title),
         subtitle = stringResource(R.string.audit_subtitle),
-        onBack = onBack,
         isRefreshing = refreshing,
     ) { padding ->
         when (val current = state) {
@@ -133,9 +130,6 @@ private fun AuditContent(
                 onValueChange = onQueryChange,
                 placeholder = stringResource(R.string.audit_search),
             )
-        }
-        item {
-            SectionHeader(title = stringResource(R.string.audit_title))
         }
         if (filtered.isEmpty()) {
             item {

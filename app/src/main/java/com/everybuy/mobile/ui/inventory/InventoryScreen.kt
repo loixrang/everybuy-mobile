@@ -42,7 +42,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.everybuy.mobile.R
 import com.everybuy.mobile.core.util.formatNaira
 import com.everybuy.mobile.core.util.matchesSearch
-import com.everybuy.mobile.data.AuthUser
 import com.everybuy.mobile.data.ProductDto
 import com.everybuy.mobile.ui.components.EmptyPane
 import com.everybuy.mobile.ui.components.ErrorPane
@@ -60,7 +59,6 @@ private const val LOW_STOCK_THRESHOLD = 10
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun InventoryScreen(
-    user: AuthUser,
     isOwner: Boolean,
     onOpenSettings: () -> Unit,
     onSessionExpired: () -> Unit,
@@ -76,8 +74,6 @@ fun InventoryScreen(
     var query by rememberSaveable { mutableStateOf("") }
 
     EverybuyScreen(
-        title = stringResource(R.string.inventory_title),
-        subtitle = user.name.ifBlank { user.email },
         isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {

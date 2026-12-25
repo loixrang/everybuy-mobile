@@ -48,8 +48,6 @@ import com.everybuy.mobile.data.StockMovementDto
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is StockMovementDetailState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Movement details",
-        onBack = onBack,
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {

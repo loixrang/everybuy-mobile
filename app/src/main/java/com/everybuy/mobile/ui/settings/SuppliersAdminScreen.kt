@@ -51,7 +51,6 @@ import com.everybuy.mobile.data.SupplierDto
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun SuppliersAdminScreen(
-    onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: SuppliersAdminViewModel = hiltViewModel(),
 ) {
@@ -68,9 +67,7 @@ import com.everybuy.mobile.data.SupplierDto
     LaunchedEffect(ready?.saved) { if (ready?.saved == true) { showForm = false; editing = null } }
 
     EverybuyNestedScreen(
-        title = "Suppliers",
         subtitle = "Contacts used when receiving stock",
-        onBack = onBack,
         actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh suppliers") } },
         floatingActionButton = {
         if (ready != null) {

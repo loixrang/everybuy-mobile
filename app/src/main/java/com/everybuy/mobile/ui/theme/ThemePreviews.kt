@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import com.everybuy.mobile.R
 import com.everybuy.mobile.ui.components.BottomNavigationLabel
+import com.everybuy.mobile.ui.components.EverybuyNavigationBar
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
@@ -168,14 +168,11 @@ private fun PreviewApp(dark: Boolean, rail: Boolean, expandedRail: Boolean) {
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    EverybuyScreen(
-                        title = stringResource(R.string.inventory_title),
-                        subtitle = stringResource(R.string.preview_sample_customer),
-                    ) { padding ->
+                    EverybuyScreen { padding ->
                         PreviewBody(padding)
                     }
                     if (!rail) {
-                        NavigationBar(
+                        EverybuyNavigationBar(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth(),

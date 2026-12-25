@@ -48,8 +48,6 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
         if ((state as? ProductFormState.Failed)?.message?.let { "401" in it || "session has expired" in it.lowercase() } == true || (state as? ProductFormState.Ready)?.sessionExpired == true) onSessionExpired()
     }
     EverybuyNestedScreen(
-        title = if (id == null) "Add product" else "Edit product",
-        onBack = onBack,
     ) { insets ->
         when (val current = state) {
             ProductFormState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 5)
