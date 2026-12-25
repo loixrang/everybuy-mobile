@@ -575,6 +575,10 @@ private fun NavGraph(
                 onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onBack = { navController.popBackStack() },
+                onOpenProfile = { navController.navigate("settings/profile") },
+                onOpenAppearance = { navController.navigate("settings/appearance") },
+                onOpenUpdates = { navController.navigate("settings/updates") },
+                onOpenShop = { navController.navigate("settings/shop") },
                 onOpenTeam = { navController.navigate("settings/team") },
                 onOpenCatalog = { navController.navigate("settings/catalog") },
                 onOpenSuppliers = { navController.navigate("settings/suppliers") },
@@ -585,6 +589,52 @@ private fun NavGraph(
                 onCheckForUpdates = updateViewModel::checkNow,
                 onViewUpdate = updateViewModel::openPrompt,
             )
+        }
+        composable("settings/profile") {
+            SettingsScreen(
+                userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
+                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
+                onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
+                onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
+                onSessionExpired = onSignOut, destination = "profile", updateState = updateState,
+                onUpdateChannelChange = updateViewModel::selectChannel, onCheckForUpdates = updateViewModel::checkNow,
+                onViewUpdate = updateViewModel::openPrompt,
+            )
+        }
+        composable("settings/appearance") {
+            SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
+                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
+                onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
+                onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
+                onSessionExpired = onSignOut, destination = "appearance", updateState = updateState,
+                onUpdateChannelChange = updateViewModel::selectChannel, onCheckForUpdates = updateViewModel::checkNow,
+                onViewUpdate = updateViewModel::openPrompt)
+        }
+        composable("settings/updates") {
+            SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
+                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
+                onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
+                onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
+                onSessionExpired = onSignOut, destination = "updates", updateState = updateState,
+                onUpdateChannelChange = updateViewModel::selectChannel, onCheckForUpdates = updateViewModel::checkNow,
+                onViewUpdate = updateViewModel::openPrompt)
+        }
+        composable("settings/shop") {
+            SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
+                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
+                onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
+                onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
+                onSessionExpired = onSignOut, destination = "shop", updateState = updateState,
+                onUpdateChannelChange = updateViewModel::selectChannel, onCheckForUpdates = updateViewModel::checkNow,
+                onViewUpdate = updateViewModel::openPrompt)
         }
         composable("settings/team") { TeamScreen(currentUserId = user.id, onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
         composable("settings/catalog") { CatalogScreen(onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
