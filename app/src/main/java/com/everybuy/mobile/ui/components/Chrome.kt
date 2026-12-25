@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.everybuy.mobile.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -93,13 +95,37 @@ fun ReportShellRefreshing(isRefreshing: Boolean) {
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-fun rememberGlassStyle(): HazeStyle = HazeMaterials.thick(
-    MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+fun rememberGlassStyle(): HazeStyle = HazeMaterials.ultraThick(
+    MaterialTheme.colorScheme.surface,
 )
 
 /**
- * A blurred, opaque-enough glass surface. Below API 31 Haze automatically falls back
- * to the solid tint, so content stays readable on older devices.
+ * A single-line bottom navigation label that fits narrow items and larger font scales.
+ * Auto-sizing keeps every destination name whole instead of clipping the longest label.
+ */
+@Composable
+fun BottomNavigationLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
+    Text(
+        text = text,
+        modifier = modifier,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        style = style,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 7.sp,
+            maxFontSize = style.fontSize,
+        ),
+    )
+}
+
+/**
+ * A blurred, high-opacity glass surface. Blur is a subtle enhancement only; the tint stays
+ * opaque enough that readability holds when blur is disabled, unsupported or skipped by the OEM.
  */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -37,12 +38,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import java.util.function.Consumer
 import com.everybuy.mobile.ui.theme.rememberSystemAnimationsEnabled
 
-private const val GLASS_ALPHA = 0.82f
-private const val SOLID_ALPHA = 0.98f
-private const val GLASS_SCRIM_ALPHA = 0.15f
-private const val SOLID_SCRIM_ALPHA = 0.45f
+private const val BLUR_SURFACE_ALPHA = 0.98f
+private const val SOLID_SURFACE_ALPHA = 1f
+private const val MODAL_SCRIM_ALPHA = 0.5f
 private const val BLUR_RADIUS_DP = 24
 private val SheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+
+/**
+ * Dialogs and sheets always use a high-opacity M3 surface. Blur is only a subtle enhancement
+ * when the platform reliably applies it; otherwise the surface must remain solid and legible.
+ */
+private fun ColorScheme.modalSurfaceColor(): Color =
+    if (surface.luminance() < 0.001f) surfaceContainerHighest else surfaceContainerHigh
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +61,7 @@ fun GlassModalBottomSheet(
 ) {
     val scheme = MaterialTheme.colorScheme
     val crossWindowBlurEnabled = rememberCrossWindowBlurEnabled()
-    val glassEnabled = crossWindowBlurEnabled && rememberSystemAnimationsEnabled()
+    val subtleBlurEnabled = crossWindowBlurEnabled && rememberSystemAnimationsEnabled()
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = {
@@ -66,10 +73,12 @@ fun GlassModalBottomSheet(
         modifier = modifier,
         sheetState = sheetState,
         shape = SheetShape,
-        containerColor = scheme.surfaceContainer.copy(alpha = if (glassEnabled) GLASS_ALPHA else SOLID_ALPHA),
+        containerColor = scheme.modalSurfaceColor().copy(
+            alpha = if (subtleBlurEnabled) BLUR_SURFACE_ALPHA else SOLID_SURFACE_ALPHA,
+        ),
         contentColor = scheme.onSurface,
         tonalElevation = 8.dp,
-        scrimColor = scheme.scrim.copy(alpha = if (glassEnabled) GLASS_SCRIM_ALPHA else SOLID_SCRIM_ALPHA),
+        scrimColor = scheme.scrim.copy(alpha = MODAL_SCRIM_ALPHA),
         dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() },
     ) {
         WindowBlurEffect()
@@ -92,8 +101,9 @@ fun GlassAlertDialog(
 ) {
     val scheme = MaterialTheme.colorScheme
     val crossWindowBlurEnabled = rememberCrossWindowBlurEnabled()
-    val glassEnabled = crossWindowBlurEnabled && rememberSystemAnimationsEnabled()
+    val subtleBlurEnabled = crossWindowBlurEnabled && rememberSystemAnimationsEnabled()
     val borderColor = scheme.outline.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.1f else 0.08f)
+    val baseContainerColor = containerColor ?: scheme.modalSurfaceColor()
     AlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier.border(1.dp, borderColor, shape).imePadding(),
@@ -106,7 +116,9 @@ fun GlassAlertDialog(
         title = title,
         text = text,
         shape = shape,
-        containerColor = (containerColor ?: scheme.surfaceContainer).copy(alpha = if (glassEnabled) GLASS_ALPHA else SOLID_ALPHA),
+        containerColor = baseContainerColor.copy(
+            alpha = if (subtleBlurEnabled) BLUR_SURFACE_ALPHA else SOLID_SURFACE_ALPHA,
+        ),
         iconContentColor = scheme.primary,
         titleContentColor = scheme.onSurface,
         textContentColor = scheme.onSurfaceVariant,
@@ -184,7 +196,7 @@ private fun WindowBlurEffect(dialog: Boolean = false) {
         }
         if (dialog) {
             window.addFlags(LayoutParams.FLAG_DIM_BEHIND)
-            window.setDimAmount(if (shouldBlur) GLASS_SCRIM_ALPHA else SOLID_SCRIM_ALPHA)
+            window.setDimAmount(MODAL_SCRIM_ALPHA)
         } else {
             window.clearFlags(LayoutParams.FLAG_DIM_BEHIND)
         }

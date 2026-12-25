@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import com.everybuy.mobile.R
+import com.everybuy.mobile.ui.components.BottomNavigationLabel
 import com.everybuy.mobile.ui.components.EverybuyScreen
 import com.everybuy.mobile.ui.components.ExpressiveSearchField
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
@@ -187,13 +188,7 @@ private fun PreviewApp(dark: Boolean, rail: Boolean, expandedRail: Boolean) {
                                     icon = { Icon(item.icon, contentDescription = label) },
                                     alwaysShowLabel = true,
                                     label = {
-                                        Text(
-                                            text = label,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
+                                        BottomNavigationLabel(text = label)
                                     },
                                 )
                             }

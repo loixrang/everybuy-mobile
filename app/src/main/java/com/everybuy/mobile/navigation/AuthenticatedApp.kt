@@ -13,10 +13,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assessment
@@ -33,7 +40,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
@@ -79,6 +85,7 @@ import com.everybuy.mobile.data.StaffProfile
 import com.everybuy.mobile.ui.audit.AuditScreen
 import com.everybuy.mobile.ui.auth.AppFont
 import com.everybuy.mobile.ui.auth.AppTheme
+import com.everybuy.mobile.ui.components.BottomNavigationLabel
 import com.everybuy.mobile.ui.components.LocalAppHazeState
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
@@ -121,7 +128,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-private val ShellHeaderHeight = 64.dp
+private val ShellHeaderContentHeight = 64.dp
+
+/** Top inset applied outside the header content so tall cutouts never shrink its 64dp row. */
+@Composable
+private fun shellHeaderInsets(): WindowInsets =
+    WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
 private data class MainDestination(
     val route: String?,
@@ -175,6 +189,10 @@ fun AuthenticatedApp(
         }
     }
 
+    val shellInsets = shellHeaderInsets()
+    val shellHeaderHeight = ShellHeaderContentHeight + with(LocalDensity.current) {
+        shellInsets.getTop(this).toDp()
+    }
     CompositionLocalProvider(
         LocalAppHazeState provides hazeState,
         LocalBottomChromeHeight provides if (showChrome && !useRail) 80.dp else 0.dp,
@@ -219,7 +237,7 @@ fun AuthenticatedApp(
                         onSignOut = onSignOut,
                         setTheme = setTheme,
                         setFont = setFont,
-                        modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
+                        modifier = Modifier.fillMaxSize().padding(top = shellHeaderHeight),
                         onOpenSettings = { navController.navigate("settings") },
                         updateState = updateState,
                         updateViewModel = updateViewModel,
@@ -238,7 +256,7 @@ fun AuthenticatedApp(
                     onSignOut = onSignOut,
                     setTheme = setTheme,
                     setFont = setFont,
-                    modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
+                    modifier = Modifier.fillMaxSize().padding(top = shellHeaderHeight),
                     onOpenSettings = { navController.navigate("settings") },
                     updateState = updateState,
                     updateViewModel = updateViewModel,
@@ -253,7 +271,7 @@ fun AuthenticatedApp(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                                .background(MaterialTheme.colorScheme.surface)
                                 .glass(hazeState),
                         )
                         NavigationBar(
@@ -274,13 +292,7 @@ fun AuthenticatedApp(
                                     icon = { Icon(item.icon, contentDescription = label) },
                                     alwaysShowLabel = true,
                                     label = {
-                                        Text(
-                                            text = label,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Clip,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
+                                        BottomNavigationLabel(text = label)
                                     },
                                 )
                             }
@@ -379,7 +391,13 @@ private fun ShellHeader(
             }
         }
     }
-    Column(modifier.fillMaxWidth()) {
+    val headerInsets = shellHeaderInsets()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .windowInsetsPadding(headerInsets),
+    ) {
         TopAppBar(
             title = {
                 androidx.compose.foundation.layout.Row(
@@ -415,7 +433,10 @@ private fun ShellHeader(
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth().height(ShellHeaderHeight),
+            windowInsets = WindowInsets(0),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = ShellHeaderContentHeight),
         )
     }
 }
