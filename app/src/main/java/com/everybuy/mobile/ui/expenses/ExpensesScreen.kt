@@ -70,7 +70,6 @@ import java.math.BigDecimal
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpensesScreen(
-    onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: ExpensesViewModel = hiltViewModel(),
 ) {
@@ -82,9 +81,7 @@ fun ExpensesScreen(
     LaunchedEffect(state) { if (state is ExpensesState.SessionExpired) onSessionExpired() }
 
     EverybuyScreen(
-        title = stringResource(R.string.expenses_title),
         subtitle = stringResource(R.string.expenses_subtitle),
-        onBack = onBack,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

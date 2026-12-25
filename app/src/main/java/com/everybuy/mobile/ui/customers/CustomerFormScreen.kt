@@ -51,8 +51,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
         }
     }
     EverybuyNestedScreen(
-        title = if (id == null) "Add customer" else "Edit customer",
-        onBack = onBack,
     ) { insets ->
         when (val current = state) {
             CustomerFormState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 3, showButton = true)

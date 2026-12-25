@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -86,12 +85,12 @@ import com.everybuy.mobile.ui.audit.AuditScreen
 import com.everybuy.mobile.ui.auth.AppFont
 import com.everybuy.mobile.ui.auth.AppTheme
 import com.everybuy.mobile.ui.components.BottomNavigationLabel
+import com.everybuy.mobile.ui.components.EverybuyNavigationBar
 import com.everybuy.mobile.ui.components.LocalAppHazeState
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.LocalBottomChromeHeight
 import com.everybuy.mobile.ui.components.LocalNavigationRailVisible
 import com.everybuy.mobile.ui.components.LocalShellRefreshing
-import com.everybuy.mobile.ui.components.LocalShellBack
 import com.everybuy.mobile.ui.components.ShellRefreshReporter
 import com.everybuy.mobile.ui.theme.rememberSystemAnimationsEnabled
 import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
@@ -137,6 +136,39 @@ private fun shellHeaderInsets(): WindowInsets =
         .union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
+/** Display title for the current destination, shown in the persistent top app bar. */
+@Composable
+private fun screenTitleFor(route: String?): String = when (route) {
+    "inventory" -> stringResource(R.string.inventory_title)
+    "overview" -> stringResource(R.string.overview_title)
+    "expenses" -> stringResource(R.string.expenses_title)
+    "audit" -> stringResource(R.string.audit_title)
+    "settings" -> stringResource(R.string.settings_title)
+    "settings/profile" -> "Profile"
+    "settings/appearance" -> "Appearance"
+    "settings/updates" -> "App updates"
+    "settings/shop" -> "Shop details"
+    "settings/team" -> "Team"
+    "settings/catalog" -> "Categories & brands"
+    "settings/suppliers" -> "Suppliers"
+    "movements", "movements/product/{productId}" -> stringResource(R.string.history_title)
+    "movements/{movementId}" -> "Movement details"
+    "sales" -> stringResource(R.string.sales_title)
+    "sales/new" -> "Record sale"
+    "sales/{saleId}" -> "Sale details"
+    "customers" -> stringResource(R.string.customers_title)
+    "customers/new", "customers/new/from-sale" -> "Add customer"
+    "customers/{customerId}/edit" -> "Edit customer"
+    "customers/{customerId}" -> "Customer statement"
+    "stocktakes" -> stringResource(R.string.counts_title)
+    "stocktakes/{stockTakeId}" -> "Stocktake"
+    "inventory/product/{productId}" -> "Product details"
+    "inventory/product/{productId}/receive" -> "Receive stock"
+    "inventory/product/{productId}/edit" -> "Edit product"
+    "inventory/new" -> "Add product"
+    else -> ""
+}
+
 private data class MainDestination(
     val route: String?,
     val labelRes: Int,
@@ -172,6 +204,7 @@ fun AuthenticatedApp(
     val widthAtLeastMedium = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val widthAtLeastExpanded = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     val useRail = showChrome && widthAtLeastMedium
+    val shellTitle = screenTitleFor(destination?.route)
     val hazeState = rememberHazeState(blurEnabled = hazeBlurEnabled())
     var moreSheetOpen by rememberSaveable { mutableStateOf(false) }
     val updateViewModel: UpdateViewModel = hiltViewModel()
@@ -180,7 +213,11 @@ fun AuthenticatedApp(
     RefreshOnResume { updateViewModel.onHostResumed() }
     val refreshReporter = remember { ShellRefreshReporter() }
     val shellRefreshing = refreshReporter.isRefreshing
-    var shellBack by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val shellBack: (() -> Unit)? = if (destination != null && destination.route !in mainRoutes) {
+        { navController.popBackStack() }
+    } else {
+        null
+    }
     fun navigateTo(route: String) {
         navController.navigate(route) {
             launchSingleTop = true
@@ -198,7 +235,6 @@ fun AuthenticatedApp(
         LocalBottomChromeHeight provides if (showChrome && !useRail) 80.dp else 0.dp,
         LocalNavigationRailVisible provides useRail,
         LocalShellRefreshing provides refreshReporter,
-        LocalShellBack provides { shellBack = it },
     ) {
         if (useRail) {
             val railState = rememberWideNavigationRailState(
@@ -242,7 +278,15 @@ fun AuthenticatedApp(
                         updateState = updateState,
                         updateViewModel = updateViewModel,
                     )
-                    if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
+                    if (destination != null) {
+                        ShellHeader(
+                            title = shellTitle,
+                            onBack = shellBack,
+                            refreshing = shellRefreshing,
+                            onProfile = { navController.navigate("settings") },
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
                 }
             }
         } else {
@@ -261,7 +305,15 @@ fun AuthenticatedApp(
                     updateState = updateState,
                     updateViewModel = updateViewModel,
                 )
-                if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
+                if (destination != null) {
+                    ShellHeader(
+                        title = shellTitle,
+                        onBack = shellBack,
+                        refreshing = shellRefreshing,
+                        onProfile = { navController.navigate("settings") },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
                 if (showChrome) {
                     Box(
                         Modifier
@@ -274,7 +326,7 @@ fun AuthenticatedApp(
                                 .background(MaterialTheme.colorScheme.surface)
                                 .glass(hazeState),
                         )
-                        NavigationBar(
+                        EverybuyNavigationBar(
                             modifier = Modifier.fillMaxWidth(),
                             containerColor = Color.Transparent,
                         ) {
@@ -303,8 +355,6 @@ fun AuthenticatedApp(
         }
         if (moreSheetOpen) {
             MoreBottomSheet(
-                userName = user.name.ifBlank { user.email },
-                email = user.email,
                 onDismiss = { moreSheetOpen = false },
                 onNavigate = ::navigateTo,
                 onSignOut = onSignOut,
@@ -356,6 +406,7 @@ private fun NavigationRailItems(
 
 @Composable
 private fun ShellHeader(
+    title: String,
     onBack: (() -> Unit)?,
     refreshing: Boolean,
     onProfile: () -> Unit,
@@ -400,7 +451,8 @@ private fun ShellHeader(
     ) {
         TopAppBar(
             title = {
-                androidx.compose.foundation.layout.Row(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
@@ -417,7 +469,15 @@ private fun ShellHeader(
                     ) {
                         Icon(Icons.Rounded.ShoppingBag, null, Modifier.padding(7.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             },
             navigationIcon = {
@@ -544,7 +604,6 @@ private fun NavGraph(
     ) {
         composable("inventory") {
             InventoryScreen(
-                user = user,
                 isOwner = staff.role == "Owner",
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
@@ -583,8 +642,8 @@ private fun NavGraph(
                 onSessionExpired = onSignOut,
             )
         }
-        composable("expenses") { ExpensesScreen(onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
-        composable("audit") { AuditScreen(onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
+        composable("expenses") { ExpensesScreen(onSessionExpired = onSignOut) }
+        composable("audit") { AuditScreen(onSessionExpired = onSignOut) }
         composable("settings") {
             SettingsScreen(
                 userName = user.name.ifBlank { user.email },
@@ -595,7 +654,6 @@ private fun NavGraph(
                 font = font,
                 onFontChange = setFont,
                 isOwner = staff.role == "Owner",
-                onBack = { navController.popBackStack() },
                 onOpenProfile = { navController.navigate("settings/profile") },
                 onOpenAppearance = { navController.navigate("settings/appearance") },
                 onOpenUpdates = { navController.navigate("settings/updates") },
@@ -615,7 +673,7 @@ private fun NavGraph(
             SettingsScreen(
                 userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
                 theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
-                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
                 onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
@@ -627,7 +685,7 @@ private fun NavGraph(
         composable("settings/appearance") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
                 theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
-                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
                 onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
@@ -638,7 +696,7 @@ private fun NavGraph(
         composable("settings/updates") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
                 theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
-                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
                 onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
@@ -649,7 +707,7 @@ private fun NavGraph(
         composable("settings/shop") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
                 theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
-                isOwner = staff.role == "Owner", onBack = { navController.popBackStack() },
+                isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
                 onOpenSuppliers = { navController.navigate("settings/suppliers") }, onSignOut = onSignOut,
@@ -657,13 +715,12 @@ private fun NavGraph(
                 onUpdateChannelChange = updateViewModel::selectChannel, onCheckForUpdates = updateViewModel::checkNow,
                 onViewUpdate = updateViewModel::openPrompt)
         }
-        composable("settings/team") { TeamScreen(currentUserId = user.id, onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
-        composable("settings/catalog") { CatalogScreen(onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
-        composable("settings/suppliers") { SuppliersAdminScreen(onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }
+        composable("settings/team") { TeamScreen(currentUserId = user.id, onSessionExpired = onSignOut) }
+        composable("settings/catalog") { CatalogScreen(onSessionExpired = onSignOut) }
+        composable("settings/suppliers") { SuppliersAdminScreen(onSessionExpired = onSignOut) }
         composable("movements") {
             StockMovementsScreen(
                 isOwner = staff.role == "Owner",
-                onBack = { navController.popBackStack() },
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
                 onMovementSelected = { id -> navController.navigate("movements/$id") },
@@ -672,7 +729,6 @@ private fun NavGraph(
         composable("movements/product/{productId}", arguments = listOf(navArgument("productId") { type = NavType.StringType })) { entry ->
             StockMovementsScreen(
                 isOwner = staff.role == "Owner",
-                onBack = { navController.popBackStack() },
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
                 onMovementSelected = { id -> navController.navigate("movements/$id") },
@@ -685,7 +741,6 @@ private fun NavGraph(
         }
         composable("sales") {
             SalesScreen(
-                userName = user.name.ifBlank { user.email },
                 onOpenSale = { id -> navController.navigate("sales/$id") },
                 onRecordSale = { navController.navigate("sales/new") },
                 onOpenSettings = onOpenSettings,
@@ -741,7 +796,6 @@ private fun NavGraph(
         }
         composable("customers") {
             CustomersScreen(
-                userName = user.name.ifBlank { user.email },
                 onOpenCustomer = { id -> navController.navigate("customers/$id") },
                 onAddCustomer = { navController.navigate("customers/new") },
                 onOpenSettings = onOpenSettings,
@@ -778,7 +832,6 @@ private fun NavGraph(
         composable("stocktakes") {
             StockTakesScreen(
                 onOpenStockTake = { id -> navController.navigate("stocktakes/$id") },
-                onBack = { navController.popBackStack() },
                 onOpenSettings = onOpenSettings,
                 onSessionExpired = onSignOut,
             )

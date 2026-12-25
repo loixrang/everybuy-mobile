@@ -46,8 +46,6 @@ import java.math.BigDecimal
     LaunchedEffect(initialProductId) { viewModel.load(initialProductId) }
     LaunchedEffect(state) { if (state is ReceiveStockState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Receive stock",
-        onBack = onBack,
     ) { insets ->
         when (val current = state) {
             ReceiveStockState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 4)

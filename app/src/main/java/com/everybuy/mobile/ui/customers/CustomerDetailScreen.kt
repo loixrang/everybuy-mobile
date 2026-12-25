@@ -86,8 +86,6 @@ import kotlinx.coroutines.launch
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is CustomerDetailState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Customer statement",
-        onBack = onBack,
         actions = { IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit customer") } },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {

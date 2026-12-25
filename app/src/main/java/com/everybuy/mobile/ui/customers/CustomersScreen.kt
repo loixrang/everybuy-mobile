@@ -59,7 +59,6 @@ import java.math.BigDecimal
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomersScreen(
-    userName: String,
     onOpenCustomer: (String) -> Unit,
     onAddCustomer: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -73,8 +72,6 @@ fun CustomersScreen(
     LaunchedEffect(state) { if (state is CustomersState.SessionExpired) onSessionExpired() }
 
     EverybuyScreen(
-        title = stringResource(R.string.customers_title),
-        subtitle = userName,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

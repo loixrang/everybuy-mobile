@@ -50,7 +50,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun CatalogScreen(
-    onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
@@ -72,9 +71,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
     }
 
     EverybuyNestedScreen(
-        title = "Categories & brands",
         subtitle = "Organise products used in your inventory",
-        onBack = onBack,
         actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh catalog") } },
         floatingActionButton = {
         if (ready != null) {

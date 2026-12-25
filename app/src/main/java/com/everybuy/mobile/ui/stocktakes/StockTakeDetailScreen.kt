@@ -66,8 +66,6 @@ import com.everybuy.mobile.data.StockTakeItemDto
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is StockTakeDetailState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Stocktake",
-        onBack = onBack,
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {

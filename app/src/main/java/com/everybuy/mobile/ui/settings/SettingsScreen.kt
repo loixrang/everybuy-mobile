@@ -85,7 +85,6 @@ fun SettingsScreen(
     font: AppFont,
     onFontChange: (AppFont) -> Unit,
     isOwner: Boolean,
-    onBack: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenUpdates: () -> Unit,
@@ -128,9 +127,7 @@ fun SettingsScreen(
     val filtered = remember(query, allDestinations) {
         if (query.isBlank()) allDestinations else allDestinations.filter { "${it.title} ${it.subtitle} ${it.keywords}".contains(query.trim(), ignoreCase = true) }
     }
-    val selected = SettingsDestinations.firstOrNull { it.detail == destination }
-    val screenTitle = selected?.title ?: stringResource(R.string.settings_title)
-    EverybuyScreen(title = screenTitle, subtitle = if (selected == null) userName else null, onBack = onBack, isRefreshing = refreshing) { padding ->
+    EverybuyScreen(isRefreshing = refreshing) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().fillMaxHeight().widthIn(max = 840.dp),

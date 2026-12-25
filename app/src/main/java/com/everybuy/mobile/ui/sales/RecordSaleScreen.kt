@@ -70,8 +70,6 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
     var productSearchQuery by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state) { if (state is RecordSaleState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Record sale",
-        onBack = onBack,
     ) { insets ->
         when (val current = state) {
             RecordSaleState.Loading -> SkeletonFormPane(modifier = Modifier.fillMaxSize().padding(insets), fields = 4)

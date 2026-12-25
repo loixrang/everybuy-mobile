@@ -51,8 +51,6 @@ import com.everybuy.mobile.data.SaleItemDto
     ReportShellRefreshing(refreshing)
     LaunchedEffect(state) { if (state is SaleDetailState.SessionExpired) onSessionExpired() }
     EverybuyNestedScreen(
-        title = "Sale details",
-        onBack = onBack,
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
         when (val current = state) {

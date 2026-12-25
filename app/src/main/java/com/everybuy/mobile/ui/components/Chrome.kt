@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,13 +21,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,13 +37,12 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.everybuy.mobile.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
@@ -61,7 +59,6 @@ val LocalBottomChromeHeight = compositionLocalOf { 0.dp }
 /** True when the window is medium/expanded and the shell is showing a navigation rail. */
 val LocalNavigationRailVisible = compositionLocalOf { false }
 val LocalShellRefreshing = compositionLocalOf<ShellRefreshReporter?> { null }
-val LocalShellBack = compositionLocalOf<(((() -> Unit)?) -> Unit)?> { null }
 
 /**
  * Aggregates refresh state from every composed screen. Tokens keep an outgoing screen's
@@ -100,26 +97,51 @@ fun rememberGlassStyle(): HazeStyle = HazeMaterials.ultraThick(
 )
 
 /**
- * A single-line bottom navigation label that fits narrow items and larger font scales.
- * Auto-sizing keeps every destination name whole instead of clipping the longest label.
+ * Shared bottom navigation bar with zero inter-item gaps so five equal-width items leave
+ * enough horizontal room for the longest label at its normal, uniform size. Touch targets
+ * remain full-height (80dp) and each item is weighted evenly at standard and narrow widths.
+ */
+@Composable
+fun EverybuyNavigationBar(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(modifier = modifier, color = containerColor) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                    ),
+                )
+                .defaultMinSize(minHeight = 80.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+/**
+ * A single-line bottom navigation label. Every destination uses the exact same normal
+ * label style; no per-item font scaling or auto-sizing is applied.
  */
 @Composable
 fun BottomNavigationLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
     Text(
         text = text,
         modifier = modifier,
         maxLines = 1,
         softWrap = false,
-        overflow = TextOverflow.Clip,
-        style = style,
-        autoSize = TextAutoSize.StepBased(
-            minFontSize = 7.sp,
-            maxFontSize = style.fontSize,
-        ),
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
     )
 }
 
@@ -147,20 +169,14 @@ fun listBottomPadding(extra: Dp = 24.dp): Dp {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EverybuyScreen(
-    title: String,
-    subtitle: String?,
+    subtitle: String? = null,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val haze = LocalAppHazeState.current
-    val reportBack = LocalShellBack.current
-    SideEffect {
-        reportBack?.invoke(onBack)
-    }
     ReportShellRefreshing(isRefreshing)
     Scaffold(
         modifier = modifier.fillMaxWidth(),
@@ -168,7 +184,7 @@ fun EverybuyScreen(
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             if (floatingActionButton != null) {
-                androidx.compose.foundation.layout.Box(
+                Box(
                     Modifier.padding(bottom = listBottomPadding(extra = 16.dp)),
                 ) { floatingActionButton() }
             }
@@ -180,7 +196,7 @@ fun EverybuyScreen(
                 .then(if (haze != null) Modifier.hazeSource(haze) else Modifier)
                 .imePadding(),
         ) {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -188,33 +204,32 @@ fun EverybuyScreen(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Column(Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    // Screen titles live in the persistent shell header; only functional
+                    // supporting copy and actions remain in the compact body top row.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (subtitle != null) {
                             Text(
-                                text = title,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            actions()
-                        }
-                        subtitle?.let {
-                            Text(
-                                text = it,
+                                text = subtitle,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 4.dp, bottom = 2.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        } else {
+                            Box(Modifier.weight(1f))
                         }
+                        actions()
                     }
-                    androidx.compose.foundation.layout.Box(
+                    Box(
                         Modifier.fillMaxWidth().weight(1f),
                         contentAlignment = Alignment.TopCenter,
                     ) { content(PaddingValues(0.dp)) }
@@ -224,17 +239,13 @@ fun EverybuyScreen(
     }
 }
 
-
 /**
  * Shared scaffold for nested screens pushed above the main tabs. The persistent app header
- * and its shell inset are already handled above the navigation host, so nested screens must
- * not draw another status-bar inset or a second full-height Material [TopAppBar]. This keeps
- * the back-arrow/title row aligned with the compact header rhythm used by [EverybuyScreen].
+ * owns the screen title and nested back arrow; this scaffold only contributes a compact
+ * optional supporting row and the screen content.
  */
 @Composable
 fun EverybuyNestedScreen(
-    title: String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
@@ -266,36 +277,23 @@ fun EverybuyNestedScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
+                        if (subtitle != null) {
                             Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
+                                text = subtitle,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 4.dp, bottom = 2.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface,
                             )
-                            subtitle?.let {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        } else {
+                            Box(Modifier.weight(1f))
                         }
                         actions()
                     }

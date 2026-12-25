@@ -86,7 +86,6 @@ private val movementTypes = listOf(
 @Composable
 fun StockMovementsScreen(
     isOwner: Boolean,
-    onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onSessionExpired: () -> Unit,
     onMovementSelected: (String) -> Unit,
@@ -118,9 +117,7 @@ fun StockMovementsScreen(
     }
 
     EverybuyScreen(
-        title = stringResource(R.string.history_title),
         subtitle = stringResource(R.string.history_subtitle),
-        onBack = onBack,
         isRefreshing = refreshing,
         floatingActionButton = if (isOwner) {
             {

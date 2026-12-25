@@ -69,7 +69,6 @@ private val statusFilters = listOf(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SalesScreen(
-    userName: String,
     onOpenSale: (String) -> Unit,
     onRecordSale: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -86,8 +85,6 @@ fun SalesScreen(
     var dateError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state) { if (state is SalesState.SessionExpired) onSessionExpired() }
     EverybuyScreen(
-        title = stringResource(R.string.sales_title),
-        subtitle = userName,
         isRefreshing = refreshing,
         floatingActionButton = {
             ExtendedFloatingActionButton(

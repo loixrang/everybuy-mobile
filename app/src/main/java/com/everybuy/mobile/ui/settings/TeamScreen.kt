@@ -63,7 +63,6 @@ import com.everybuy.mobile.data.StaffMemberDto
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun TeamScreen(
     currentUserId: String,
-    onBack: () -> Unit,
     onSessionExpired: () -> Unit,
     viewModel: TeamViewModel = hiltViewModel(),
 ) {
@@ -81,9 +80,7 @@ import com.everybuy.mobile.data.StaffMemberDto
     LaunchedEffect(ready?.inviteSent) { if (ready?.inviteSent == true) showInvite = false }
 
     EverybuyNestedScreen(
-        title = "Team",
         subtitle = "Roles, access and invitations",
-        onBack = onBack,
         actions = { IconButton(onClick = { viewModel.refresh() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Refresh team") } },
         floatingActionButton = {
         if (ready != null) {
