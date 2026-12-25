@@ -66,6 +66,8 @@ import com.everybuy.mobile.ui.components.SkeletonGroup
 import com.everybuy.mobile.ui.components.RefreshOnResume
 import com.everybuy.mobile.ui.components.SectionHeader
 import com.everybuy.mobile.ui.components.TonalCard
+import com.everybuy.mobile.updater.UpdateChannel
+import com.everybuy.mobile.updater.UpdaterUiState
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
 import com.everybuy.mobile.ui.components.listBottomPadding
 
@@ -86,6 +88,10 @@ fun SettingsScreen(
     onOpenSuppliers: () -> Unit,
     onSignOut: () -> Unit,
     onSessionExpired: () -> Unit,
+    updateState: UpdaterUiState? = null,
+    onUpdateChannelChange: (UpdateChannel) -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
+    onViewUpdate: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -234,6 +240,24 @@ fun SettingsScreen(
                                 label = { fontLabels[it.ordinal] },
                             )
                         }
+                    }
+                }
+
+                if (updateState != null) {
+                    item {
+                        SectionHeader(
+                            title = stringResource(R.string.updates_section_title),
+                            supporting = stringResource(R.string.updates_section_body),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    item {
+                        AppUpdatesCard(
+                            state = updateState,
+                            onChannelSelect = onUpdateChannelChange,
+                            onCheckNow = onCheckForUpdates,
+                            onViewUpdate = onViewUpdate,
+                        )
                     }
                 }
 

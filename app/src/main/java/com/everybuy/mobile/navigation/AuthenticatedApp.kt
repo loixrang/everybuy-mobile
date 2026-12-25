@@ -109,6 +109,8 @@ import com.everybuy.mobile.ui.settings.CatalogScreen
 import com.everybuy.mobile.ui.settings.SettingsScreen
 import com.everybuy.mobile.ui.settings.SuppliersAdminScreen
 import com.everybuy.mobile.ui.settings.TeamScreen
+import com.everybuy.mobile.ui.settings.UpdatePromptSheet
+import com.everybuy.mobile.updater.UpdateViewModel
 import com.everybuy.mobile.ui.stock.ReceiveStockScreen
 import com.everybuy.mobile.ui.stock.StockMovementDetailScreen
 import com.everybuy.mobile.ui.stock.StockMovementsScreen
@@ -158,6 +160,10 @@ fun AuthenticatedApp(
     val useRail = showChrome && widthAtLeastMedium
     val hazeState = rememberHazeState(blurEnabled = hazeBlurEnabled())
     var moreSheetOpen by rememberSaveable { mutableStateOf(false) }
+    val updateViewModel: UpdateViewModel = hiltViewModel()
+    val updateState by updateViewModel.state.collectAsState()
+    LaunchedEffect(Unit) { updateViewModel.maybeAutoCheck() }
+    RefreshOnResume { updateViewModel.onHostResumed() }
     val refreshReporter = remember { ShellRefreshReporter() }
     val shellRefreshing = refreshReporter.isRefreshing
     var shellBack by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -215,6 +221,8 @@ fun AuthenticatedApp(
                         setFont = setFont,
                         modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
                         onOpenSettings = { navController.navigate("settings") },
+                        updateState = updateState,
+                        updateViewModel = updateViewModel,
                     )
                     if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
                 }
@@ -232,6 +240,8 @@ fun AuthenticatedApp(
                     setFont = setFont,
                     modifier = Modifier.fillMaxSize().padding(top = ShellHeaderHeight),
                     onOpenSettings = { navController.navigate("settings") },
+                    updateState = updateState,
+                    updateViewModel = updateViewModel,
                 )
                 if (destination != null) ShellHeader(shellBack, shellRefreshing, { navController.navigate("settings") }, Modifier.align(Alignment.TopCenter))
                 if (showChrome) {
@@ -286,6 +296,17 @@ fun AuthenticatedApp(
                 onDismiss = { moreSheetOpen = false },
                 onNavigate = ::navigateTo,
                 onSignOut = onSignOut,
+            )
+        }
+        if (updateState.promptVisible) {
+            UpdatePromptSheet(
+                status = updateState.status,
+                onDismiss = updateViewModel::dismissPrompt,
+                onInstall = updateViewModel::startDownload,
+                onCancelDownload = updateViewModel::cancelDownload,
+                onOpenPermissionSettings = updateViewModel::requestInstallPermission,
+                onLaunchInstaller = updateViewModel::launchReadyInstall,
+                onRetry = updateViewModel::startDownload,
             )
         }
     }
@@ -470,6 +491,8 @@ private fun NavGraph(
     setTheme: (AppTheme) -> Unit,
     setFont: (AppFont) -> Unit,
     onOpenSettings: () -> Unit,
+    updateState: com.everybuy.mobile.updater.UpdaterUiState,
+    updateViewModel: UpdateViewModel,
     modifier: Modifier,
 ) {
     val animationsEnabled = remember { systemAnimationsEnabled() }
@@ -557,6 +580,10 @@ private fun NavGraph(
                 onOpenSuppliers = { navController.navigate("settings/suppliers") },
                 onSignOut = onSignOut,
                 onSessionExpired = onSignOut,
+                updateState = updateState,
+                onUpdateChannelChange = updateViewModel::selectChannel,
+                onCheckForUpdates = updateViewModel::checkNow,
+                onViewUpdate = updateViewModel::openPrompt,
             )
         }
         composable("settings/team") { TeamScreen(currentUserId = user.id, onBack = { navController.popBackStack() }, onSessionExpired = onSignOut) }

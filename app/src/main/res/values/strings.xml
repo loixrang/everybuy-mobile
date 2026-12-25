@@ -313,6 +313,40 @@
     <string name="settings_loading">Loading settings…</string>
     <string name="settings_sign_out_body">Sign out of this device. Your saved session will be removed.</string>
 
+    <!-- App updates -->
+    <string name="updates_section_title">App updates</string>
+    <string name="updates_section_body">Check GitHub Releases for new versions of Everybuy.</string>
+    <string name="updates_card_title">Software update</string>
+    <string name="updates_card_body">Choose whether to receive stable or prerelease builds.</string>
+    <string name="updates_installed_version">Installed version</string>
+    <string name="updates_channel_label">Update channel</string>
+    <string name="updates_channel_stable">Stable</string>
+    <string name="updates_channel_dev">Dev</string>
+    <string name="updates_channel_stable_hint">Published, non-prerelease releases only.</string>
+    <string name="updates_channel_dev_hint">Includes dev, alpha, beta and rc prereleases as well as stable releases.</string>
+    <string name="updates_check_now">Check for updates</string>
+    <string name="updates_checking">Checking for updates…</string>
+    <string name="updates_view_update">View update</string>
+    <string name="updates_last_checked">Last checked %1$s</string>
+    <string name="updates_status_idle">No update check yet.</string>
+    <string name="updates_status_up_to_date">You’re up to date.</string>
+    <string name="updates_status_ahead_of_channel">Installed build (v%1$s) is ahead of the latest stable release (v%2$s) and cannot downgrade in place.</string>
+    <string name="updates_status_available">Update available: v%1$s</string>
+    <string name="updates_status_no_compatible_apk">v%1$s is available, but no compatible APK was found for this device.</string>
+    <string name="updates_status_downloading">Downloading… %1$s of %2$s</string>
+    <string name="updates_status_verifying">Verifying APK…</string>
+    <string name="updates_status_ready_to_install">APK verified and ready to install.</string>
+    <string name="updates_status_needs_permission">Permission needed to install updates.</string>
+    <string name="updates_prompt_title">Update to v%1$s</string>
+    <string name="updates_release_notes_title">Release notes</string>
+    <string name="updates_not_now">Not now</string>
+    <string name="updates_install_action">Download &amp; install</string>
+    <string name="updates_install_now">Install</string>
+    <string name="updates_downloading_label">Downloading update…</string>
+    <string name="updates_no_compatible_apk_body">This release does not include an APK matching your device’s processor architecture or a universal APK.</string>
+    <string name="updates_permission_prompt_body">Allow Everybuy to install unknown apps in Android settings to finish updating. You’ll return here automatically.</string>
+    <string name="updates_allow_installs">Open settings</string>
+
     <!-- Previews -->
     <string name="preview_sample_product">Baby diapers</string>
     <string name="preview_sample_brand">Everybuy baby</string>
