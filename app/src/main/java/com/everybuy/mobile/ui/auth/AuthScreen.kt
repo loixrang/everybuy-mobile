@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -263,49 +264,10 @@ private fun SignInScreen(
         return
     }
     val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.surfaceContainerLow, colors.surface))),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Surface(shape = CircleShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
-                Icon(
-                    Icons.Rounded.ShoppingBag,
-                    contentDescription = null,
-                    modifier = Modifier.padding(16.dp).size(36.dp),
-                )
-            }
-            Text(
-                text = stringResource(R.string.auth_title),
-                style = MaterialTheme.typography.displaySmallEmphasized,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-            Text(
-                text = stringResource(R.string.splash_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            VerticalSpacer(24.dp)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = colors.surfaceContainerLow,
-            ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AuthScreenLayout(showConnectionStatus = true) {
+        AuthBrandHeader()
+        VerticalSpacer(24.dp)
+        AuthFormCard {
                     when (state) {
                         AuthState.SignedOut, is AuthState.Error -> {
                             val error = state as? AuthState.Error
@@ -404,20 +366,92 @@ private fun SignInScreen(
                         }
                         AuthState.Loading, is AuthState.SignedIn -> Unit
                     }
-                }
-            }
-            Row(
-                Modifier.padding(top = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                Text(
-                    text = stringResource(R.string.splash_connecting),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                )
-            }
         }
+    }
+}
+
+@Composable
+internal fun AuthScreenLayout(
+    showConnectionStatus: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(colors.surfaceContainerLow, colors.surface))),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            content = {
+                content()
+                if (showConnectionStatus) AuthConnectionStatus()
+            },
+        )
+    }
+}
+
+@Composable
+internal fun AuthBrandHeader() {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = CircleShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+        Icon(
+            Icons.Rounded.ShoppingBag,
+            contentDescription = null,
+            modifier = Modifier.padding(16.dp).size(36.dp),
+        )
+    }
+    Text(
+        text = stringResource(R.string.auth_title),
+        style = MaterialTheme.typography.displaySmallEmphasized,
+        fontWeight = FontWeight.Bold,
+        color = colors.onSurface,
+        modifier = Modifier.padding(top = 16.dp),
+    )
+    Text(
+        text = stringResource(R.string.splash_tagline),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+@Composable
+internal fun AuthFormCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun AuthConnectionStatus() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(top = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Text(
+            text = stringResource(R.string.splash_connecting),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
     }
 }
