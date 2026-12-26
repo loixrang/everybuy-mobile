@@ -317,19 +317,19 @@ sealed interface AuthState {
         if (payload == null || payload is kotlinx.serialization.json.JsonNull) { jar.clear(); AuthState.SignedOut }
         else { val parsed = json.decodeFromJsonElement(SessionPayload.serializer(), payload); resolveStaff(parsed.user) }
     } catch (e: java.io.IOException) { AuthState.Error("Can’t connect. Your saved session is still available to retry.", retrySession = true) }
-      catch (e: retrofit2.HttpException) { AuthState.Error("Session check failed (${e.code()}). Retry when the service is available.", retrySession = true) }
+      catch (e: retrofit2.HttpException) { AuthState.Error("We couldn’t check your sign-in. Try again later.", retrySession = true) }
       catch (e: kotlinx.coroutines.CancellationException) { throw e }
       catch (e: Exception) { AuthState.Error("Couldn’t read the session response. Retry to continue.", retrySession = true) }
     suspend fun signIn(email: String, password: String): AuthState = try {
         val result = api.signIn(SignInRequest(email.trim(), password))
         if (result.twoFactorRedirect) AuthState.TwoFactor else result.user?.let { resolveStaff(it) } ?: AuthState.Error("The server returned an incomplete sign-in response.")
-    } catch (e: retrofit2.HttpException) { AuthState.Error("Sign-in failed (${e.code()}). Check your details and try again.") }
+    } catch (e: retrofit2.HttpException) { AuthState.Error("Couldn’t sign in. Check your details and try again.") }
       catch (e: java.io.IOException) { AuthState.Error("Can’t connect. Check your internet and try again.") }
       catch (e: kotlinx.coroutines.CancellationException) { throw e }
     suspend fun verifyTotp(code: String): AuthState = try {
         val result = api.verifyTotp(CodeRequest(code.trim()))
         result.user?.let { resolveStaff(it) } ?: AuthState.Error("The server returned an incomplete verification response.")
-    } catch (e: retrofit2.HttpException) { AuthState.Error("Verification failed (${e.code()}). Check the code and try again.", twoFactor = true) }
+    } catch (e: retrofit2.HttpException) { AuthState.Error("Couldn’t verify that code. Check it and try again.", twoFactor = true) }
       catch (e: java.io.IOException) { AuthState.Error("Can’t connect. Check your internet and try again.", twoFactor = true) }
       catch (e: kotlinx.coroutines.CancellationException) { throw e }
     private suspend fun resolveStaff(user: AuthUser): AuthState = try {
@@ -339,12 +339,12 @@ sealed interface AuthState {
         when (e.code()) {
             401 -> { jar.clear(); AuthState.SignedOut }
             403 -> AuthState.NoStaffAccess
-            else -> AuthState.Error("Your account could not be verified (${e.code()}). Retry your session.", retrySession = true)
+            else -> AuthState.Error("Couldn’t check your account. Try again.", retrySession = true)
         }
     } catch (e: java.io.IOException) {
-        AuthState.Error("Can’t connect to verify your staff access. Your saved session is available to retry.", retrySession = true)
+        AuthState.Error("Can’t connect to check your shop access. Try again.", retrySession = true)
     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-      catch (e: Exception) { AuthState.Error("Your staff profile could not be read. Retry your session.", retrySession = true) }
+      catch (e: Exception) { AuthState.Error("Couldn’t check your shop access. Try again.", retrySession = true) }
     suspend fun signOut() {
         try { api.signOut() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
         finally { jar.clear() }

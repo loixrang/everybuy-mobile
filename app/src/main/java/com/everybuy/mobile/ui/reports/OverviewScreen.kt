@@ -675,7 +675,7 @@ private fun ProfitBreakdown(report: ProfitReportDto) {
         ) {
             Text("How net profit is calculated", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             ProfitRow("Revenue", report.revenue.orEmpty())
-            ProfitRow("Less cost of goods sold", report.cogs.orEmpty(), negative = true)
+            ProfitRow("Product costs", report.cogs.orEmpty(), negative = true)
             ProfitRow("Gross profit", report.grossProfit.orEmpty(), strong = true)
             ProfitRow("Less expenses", report.expenses, negative = true)
             ProfitRow("Net profit", report.netProfit.orEmpty(), strong = true)
@@ -715,7 +715,7 @@ private fun MissingCostWarning(report: ProfitReportDto, onOpenSale: (String) -> 
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "${report.missingCostCount} sale item cost snapshot${if (report.missingCostCount == 1) " is" else "s are"} missing. Profit figures stay hidden until an owner confirms the historical acquisition costs.",
+                "${report.missingCostCount} sale item${if (report.missingCostCount == 1) " is" else "s are"} missing a purchase cost. Profit stays hidden until an owner confirms what each item cost at the time.",
                 style = MaterialTheme.typography.bodySmall,
             )
             Text("Expenses recorded: ${formatNaira(report.expenses)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)

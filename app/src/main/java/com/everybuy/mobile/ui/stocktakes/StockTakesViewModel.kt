@@ -49,7 +49,7 @@ sealed interface StockTakesState {
             _state.value = when (e.code()) {
                 401 -> StockTakesState.SessionExpired
                 403 -> StockTakesState.Ready(emptyList(), target, 0)
-                else -> StockTakesState.Failed("Stocktakes could not be loaded (${e.code()}).")
+                else -> StockTakesState.Failed("Stocktakes could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = StockTakesState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -73,10 +73,10 @@ sealed interface StockTakesState {
         catch (e: retrofit2.HttpException) {
             if (e.code() == 401) { _state.value = StockTakesState.SessionExpired; return@launch }
             val message = when (e.code()) {
-                400 -> e.serverMessage()?.let { "$it Add an active product before starting a stocktake." }
+                400 -> e.serverMessage()?.let { "Add an active product before starting a stocktake." }
                     ?: "A stocktake needs at least one active product."
                 403 -> "This account cannot start a stocktake."
-                else -> "The stocktake could not be started (${e.code()})."
+                else -> "The stocktake could not be started. Try again."
             }
             _state.value = current.copy(creating = false, createError = message)
         }

@@ -38,7 +38,7 @@ fun validateStockTakeCount(bags: String, loosePacks: String, packsPerBag: Int): 
     val looseCount = parseWholeNumber(loosePacks)
         ?: return StockTakeCountValidation(message = "Enter a whole number of loose packs (0 or more).")
     if (packsPerBag <= 0) {
-        return StockTakeCountValidation(message = "This product has no valid bag conversion. Ask an owner to fix it.")
+        return StockTakeCountValidation(message = "This product’s bag size isn’t set correctly. Ask an owner to update it.")
     }
     val total = bagCount.toLong() * packsPerBag + looseCount
     if (total > MAX_COUNTED_PACKS) {

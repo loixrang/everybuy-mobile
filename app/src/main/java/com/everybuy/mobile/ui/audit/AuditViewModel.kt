@@ -57,12 +57,12 @@ fun auditDetailSummary(entry: AuditEntryDto): String {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> AuditState.SessionExpired
-                403 -> AuditState.Failed("This account does not have staff access to the audit log.")
-                else -> AuditState.Failed("The audit log could not be loaded (${e.code()}).")
+                403 -> AuditState.Failed("You don’t have access to the activity log.")
+                else -> AuditState.Failed("The activity log could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = AuditState.Failed("Couldn’t connect. Check your internet and retry.") }
-        catch (_: Exception) { _state.value = AuditState.Failed("The audit log could not be loaded. Try again.") }
+        catch (_: Exception) { _state.value = AuditState.Failed("The activity log could not be loaded. Try again.") }
         finally { _refreshing.value = false }
     }
 

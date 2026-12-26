@@ -52,8 +52,8 @@ sealed interface ExpensesState {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> ExpensesState.SessionExpired
-                403 -> ExpensesState.Failed("This account does not have staff access to expenses.")
-                else -> ExpensesState.Failed("Expenses could not be loaded (${e.code()}).")
+                403 -> ExpensesState.Failed("You don’t have access to expenses.")
+                else -> ExpensesState.Failed("Expenses could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = ExpensesState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -114,10 +114,10 @@ sealed interface ExpensesState {
             if (e.code() == 401) { _state.value = ExpensesState.SessionExpired; return@launch }
             val message = when (e.code()) {
                 400 -> e.serverMessage() ?: "The expense details were rejected. Check the values and try again."
-                403 -> "This account does not have staff access to record expenses."
+                403 -> "You don’t have access to record expenses."
                 409 -> "This submission was already used for a different expense. Change the details and try again."
                 429 -> "Too many requests. Wait a moment and try again."
-                else -> e.serverMessage() ?: "The expense could not be recorded (${e.code()})."
+                else -> e.serverMessage() ?: "The expense could not be recorded. Try again."
             }
             _state.value = current.copy(submitting = false, formError = message)
         }

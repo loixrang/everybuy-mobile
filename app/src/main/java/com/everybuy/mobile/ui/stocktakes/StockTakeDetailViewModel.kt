@@ -46,7 +46,7 @@ sealed interface StockTakeDetailState {
                 401 -> StockTakeDetailState.SessionExpired
                 404 -> StockTakeDetailState.Failed("This stocktake could not be found. It may have been removed.")
                 403 -> StockTakeDetailState.Failed("This account cannot view stocktakes.")
-                else -> StockTakeDetailState.Failed("This stocktake could not be loaded (${e.code()}).")
+                else -> StockTakeDetailState.Failed("This stocktake could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = StockTakeDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -106,7 +106,7 @@ sealed interface StockTakeDetailState {
                 403 -> "This account cannot record counts."
                 404 -> "This stocktake item is no longer available. Reload and try again."
                 409 -> "This stocktake is no longer in progress. Reload to see its current status."
-                else -> "The count could not be saved (${e.code()})."
+                else -> "The count could not be saved. Try again."
             }
             _state.value = current.copy(countSaving = false, countError = message)
         }
@@ -146,7 +146,7 @@ sealed interface StockTakeDetailState {
                 403 -> if (finalize) "Only an owner can approve or cancel a stocktake." else "Only an owner can approve or cancel a stocktake."
                 404 -> "This stocktake is no longer available. Reload and try again."
                 409 -> if (finalize && server?.startsWith("Record the acquisition cost per pack") == true) {
-                    "$server Enter the known cost in product setup, then reload this stocktake."
+                    "Add the known purchase cost in product details, then reload this stocktake."
                 } else "This stocktake is no longer in progress. Reload to see its current status."
                 429 -> "Too many requests. Wait a moment and try again."
                 else -> server ?: "Everybuy could not complete this action right now. Try again shortly."

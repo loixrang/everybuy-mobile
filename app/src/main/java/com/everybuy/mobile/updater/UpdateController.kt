@@ -321,7 +321,7 @@ class UpdateController @Inject constructor(
                 if (!UpdateCheckPolicy.canUseCachedReleases(outcome, stored.cachedReleases)) {
                     if (userInitiated) {
                         _state.update {
-                            it.copy(status = UpdateStatus.Error("GitHub returned 304, but no cached releases are available. Try checking again.", canRetry = true))
+                            it.copy(status = UpdateStatus.Error("Couldn’t check for updates. Try again.", canRetry = true))
                         }
                     }
                     return

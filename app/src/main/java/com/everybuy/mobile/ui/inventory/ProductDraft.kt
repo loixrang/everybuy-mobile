@@ -30,7 +30,7 @@ fun validateProductDraft(draft: ProductDraft): Map<String, String> {
         if (packs != null && packs % 2 != 0) errors["packsPerBag"] = "Half Bag requires an even number of packs per bag."
     }
     if (draft.costPerPack.isNotBlank() && !Regex("^(?=.*[1-9])\\d{1,10}(\\.\\d{1,4})?$").matches(draft.costPerPack.trim())) {
-        errors["costPerPack"] = "Enter a positive acquisition cost with up to 4 decimal places."
+        errors["costPerPack"] = "Enter a purchase cost above ₦0, with up to 4 decimal places."
     }
     return errors
 }

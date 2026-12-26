@@ -49,8 +49,8 @@ sealed interface ProfitReportState {
             _state.value = when (e.code()) {
                 400 -> MonthlyReportState.Failed("The month was rejected. Choose a valid month and retry.")
                 401 -> MonthlyReportState.SessionExpired
-                403 -> MonthlyReportState.Failed("This account does not have staff access to reports.")
-                else -> MonthlyReportState.Failed("The monthly report could not be loaded (${e.code()}).")
+                403 -> MonthlyReportState.Failed("You don’t have access to reports.")
+                else -> MonthlyReportState.Failed("The monthly report could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = MonthlyReportState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -82,8 +82,8 @@ sealed interface ProfitReportState {
             _state.value = when (e.code()) {
                 400 -> ProfitReportState.Failed("The month was rejected. Choose a valid month and retry.")
                 401 -> ProfitReportState.SessionExpired
-                403 -> ProfitReportState.Failed("This account does not have staff access to reports.")
-                else -> ProfitReportState.Failed("The profit report could not be loaded (${e.code()}).")
+                403 -> ProfitReportState.Failed("You don’t have access to reports.")
+                else -> ProfitReportState.Failed("The profit report could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = ProfitReportState.Failed("Couldn’t connect. Check your internet and retry.") }

@@ -100,8 +100,8 @@ sealed interface SalesState {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> SalesState.SessionExpired
-                403 -> SalesState.Failed("This account does not have staff access to sales.")
-                else -> SalesState.Failed("Sales could not be loaded (${e.code()}).")
+                403 -> SalesState.Failed("You don’t have access to sales.")
+                else -> SalesState.Failed("Sales could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = SalesState.Failed("Couldn’t connect. Check your internet and retry.") }

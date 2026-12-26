@@ -58,7 +58,7 @@ class GitHubReleaseClientTest {
             logDebug = false,
         ) as FetchReleasesOutcome.Failure
         assertTrue(forbiddenRateLimited.isRateLimited)
-        assertTrue(forbiddenRateLimited.message.contains("rate limit", ignoreCase = true))
+        assertEquals("Too many update checks. Try again later.", forbiddenRateLimited.message)
 
         val tooManyRequests = GitHubReleaseClient.mapFetchResponse(
             buildResponse(429),
@@ -83,8 +83,7 @@ class GitHubReleaseClientTest {
             responseBody = """{"message":"Resource not accessible by integration"}""",
         )
         assertFalse(forbidden.isRateLimited)
-        assertTrue(forbidden.message.contains("denied"))
-        assertTrue(forbidden.message.contains("Resource not accessible"))
+        assertEquals("Updates aren’t available right now. Try again later.", forbidden.message)
 
         val notFound = GitHubReleaseClient.classifyHttpError(
             code = 404,
@@ -92,7 +91,7 @@ class GitHubReleaseClientTest {
             responseBody = """{"message":"Not Found"}""",
         )
         assertFalse(notFound.isRateLimited)
-        assertTrue(notFound.message.contains("repository or releases endpoint"))
+        assertEquals("Couldn’t find Everybuy updates. Try again later.", notFound.message)
     }
 
     @Test
@@ -124,7 +123,7 @@ class GitHubReleaseClientTest {
             logDebug = false,
         ) as FetchReleasesOutcome.Failure
         assertFalse(serverError.isRateLimited)
-        assertTrue(serverError.message.contains("503"))
+        assertEquals("Updates are temporarily unavailable. Try again later.", serverError.message)
 
         val invalidJson = GitHubReleaseClient.mapFetchResponse(
             buildResponse(200, body = "{not-valid"),

@@ -67,7 +67,7 @@ fun saleStatus(sale: SaleDetailDto): String {
             _state.value = when (e.code()) {
                 401 -> SaleDetailState.SessionExpired
                 404 -> SaleDetailState.NotFound
-                else -> SaleDetailState.Failed("This sale could not be loaded (${e.code()}).")
+                else -> SaleDetailState.Failed("This sale could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = SaleDetailState.Failed("Couldn’t connect. Check your internet and retry.") }

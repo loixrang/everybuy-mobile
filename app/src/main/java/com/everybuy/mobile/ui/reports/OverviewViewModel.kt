@@ -28,8 +28,8 @@ sealed interface OverviewState {
             _state.value = OverviewState.Ready(repository.dailyOverview())
         } catch (e: retrofit2.HttpException) {
             _state.value = if (e.code() == 401) OverviewState.Failed("Your session has expired.", forbidden = true, sessionExpired = true)
-            else if (e.code() == 403) OverviewState.Failed("This account does not have staff access to reports.", forbidden = true)
-            else OverviewState.Failed("The overview could not be loaded (${e.code()}).")
+            else if (e.code() == 403) OverviewState.Failed("You don’t have access to reports.", forbidden = true)
+            else OverviewState.Failed("The overview could not be loaded. Try again.")
         }
         catch (e: java.io.IOException) { _state.value = OverviewState.Failed("Couldn’t connect. Check your internet and try again.") }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }

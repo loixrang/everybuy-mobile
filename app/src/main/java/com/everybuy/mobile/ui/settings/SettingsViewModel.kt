@@ -43,9 +43,9 @@ sealed interface SettingsState {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> SettingsState.SessionExpired
-                403 -> SettingsState.Failed("This account does not have staff access to settings.")
+                403 -> SettingsState.Failed("You don’t have access to settings.")
                 404 -> SettingsState.Ready(shopMissing = true)
-                else -> SettingsState.Failed("Shop details could not be loaded (${e.code()}).")
+                else -> SettingsState.Failed("Shop details could not be loaded. Try again.")
             }
         }
         catch (_: java.io.IOException) { _state.value = SettingsState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -68,7 +68,7 @@ sealed interface SettingsState {
                 when (e.code()) {
                     401 -> SettingsState.SessionExpired
                     403 -> current.copy(savingShop = false, shopError = "Only an owner can change the shop details.")
-                    else -> current.copy(savingShop = false, shopError = e.serverMessage() ?: "The shop details could not be saved (${e.code()}).")
+                    else -> current.copy(savingShop = false, shopError = e.serverMessage() ?: "The shop details could not be saved. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(savingShop = false, shopError = "Couldn’t connect. Check your internet and retry.") }
@@ -91,7 +91,7 @@ sealed interface SettingsState {
             catch (e: retrofit2.HttpException) {
                 when (e.code()) {
                     401 -> SettingsState.SessionExpired
-                    else -> current.copy(savingProfile = false, profileError = e.serverMessage() ?: "Your name could not be saved (${e.code()}).")
+                    else -> current.copy(savingProfile = false, profileError = e.serverMessage() ?: "Your name could not be saved. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(savingProfile = false, profileError = "Couldn’t connect. Check your internet and retry.") }

@@ -77,7 +77,7 @@ sealed interface RecordSaleState {
             }
         } catch (e: CancellationException) { throw e }
         catch (e: retrofit2.HttpException) {
-            _state.value = if (e.code() == 401) RecordSaleState.SessionExpired else RecordSaleState.Failed("The sale screen could not be loaded (${e.code()}).")
+            _state.value = if (e.code() == 401) RecordSaleState.SessionExpired else RecordSaleState.Failed("The sale screen could not be loaded. Try again.")
         }
         catch (e: java.io.IOException) { _state.value = RecordSaleState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = RecordSaleState.Failed("The sale screen could not be loaded. Try again.") }
@@ -196,10 +196,10 @@ sealed interface RecordSaleState {
             if (e.code() == 401) { _state.value = RecordSaleState.SessionExpired; return@launch }
             val message = when (e.code()) {
                 400 -> e.serverMessage() ?: "The sale details were rejected. Check the quantities and prices."
-                403 -> "Only active staff and owners can record sales."
+                403 -> "Only team members and owners can record sales."
                 404 -> "A product or customer in this sale no longer exists. Reload and try again."
                 409 -> e.serverMessage() ?: "Stock or customer details changed before this sale was recorded. Reload and retry."
-                else -> e.serverMessage() ?: "The sale could not be recorded (${e.code()})."
+                else -> e.serverMessage() ?: "The sale could not be recorded. Try again."
             }
             _state.value = current.copy(submitting = false, error = message)
         }

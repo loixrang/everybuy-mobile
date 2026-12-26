@@ -17,6 +17,8 @@ documented Git-history fallback and never includes unrelated **Unreleased** entr
 - Debug and release builds now use the deployed production API over HTTPS.
 - Unified authenticated navigation chrome in a stationary shell with Material 3 Shared Axis X forward/back content transitions, including Android predictive back and a reduced-motion opacity fallback.
 - Replaced screen-level header refresh and theme controls with the persistent brand/profile bar; Settings remains the theme control.
+- Settings uses slower, reduced-motion-aware transitions; AMOLED dark mode is a separate preference shown with the Dark theme.
+- Simplified update, stock, sales, profit and account messages for shop owners.
 
 ### Fixed
 - Removed the header refresh wave; background and post-mutation refreshes now pulse the brand bag mark, while the scalloped pull-to-refresh pill appears only during a physical pull gesture. Cold loads use layout-matched theme skeletons instead of centered loading blobs.

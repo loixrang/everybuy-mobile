@@ -16,9 +16,9 @@
     <string name="auth_totp_label">Authenticator code</string>
     <string name="auth_two_step_title">Two-step verification</string>
     <string name="auth_two_step_body">Enter the code from your authenticator app.</string>
-    <string name="auth_staff_required">Staff access required</string>
-    <string name="auth_staff_body">This account is signed in, but it does not have an active Everybuy staff profile.</string>
-    <string name="auth_retry_session">Retry session</string>
+    <string name="auth_staff_required">Shop team account needed</string>
+    <string name="auth_staff_body">You’re signed in, but this account isn’t part of the shop team.</string>
+    <string name="auth_retry_session">Try again</string>
     <string name="auth_sign_out">Sign out</string>
 
     <!-- Navigation -->
@@ -39,7 +39,7 @@
     <string name="action_apply_filters">Apply filters</string>
     <string name="action_sign_out">Sign out</string>
     <string name="action_close">Close</string>
-    <string name="action_cycle_theme">Cycle theme</string>
+    <string name="action_cycle_theme">Change theme</string>
     <string name="search_clear">Clear search</string>
     <string name="loading">Loading…</string>
     <string name="session_expired">Your session has expired. Returning to sign in…</string>
@@ -81,7 +81,7 @@
     <string name="overview_low_stock_stat">Low stock</string>
     <string name="overview_low_stock_section">Low stock</string>
     <string name="overview_recent_sales">Recent sales</string>
-    <string name="overview_recent_sales_supporting">The five most recent sales, newest first.</string>
+    <string name="overview_recent_sales_supporting">Your latest five sales.</string>
     <string name="overview_balance_amount">Balance %1$s</string>
     <string name="overview_all_sales">All sales ›</string>
     <string name="overview_low_stock_supporting">10 packs or fewer, based on current stock.</string>
@@ -145,7 +145,7 @@
     <string name="customers_add">Add customer</string>
     <string name="customers_loading">Loading customers…</string>
     <string name="customers_empty">No customers yet</string>
-    <string name="customers_empty_body">Add a customer to record credit sales and later repayments.</string>
+    <string name="customers_empty_body">Add a customer to link sales paid later and repayments.</string>
     <string name="customers_no_matches">No matching customers</string>
     <string name="customers_no_matches_body">Try a different name or phone number, or clear the status filter.</string>
     <string name="customers_active">Active</string>
@@ -166,7 +166,7 @@
     <string name="history_title">Stock history</string>
     <string name="history_subtitle">Every stock movement, newest first</string>
     <string name="history_search">Search movements</string>
-    <string name="history_loading">Loading stock ledger…</string>
+    <string name="history_loading">Loading stock movements…</string>
     <string name="history_adjust_stock">Adjust stock</string>
     <string name="history_choose_product">Choose product</string>
     <string name="history_all_products">All products</string>
@@ -214,7 +214,7 @@
     <string name="counts_new">Start stocktake</string>
     <string name="counts_loading">Loading stocktakes…</string>
     <string name="counts_empty">No stocktakes yet</string>
-    <string name="counts_empty_body">Start a stocktake to record what is physically on the shelf. Every active product is included with its current stock.</string>
+    <string name="counts_empty_body">Count the stock on your shelves. Each active product starts with its current stock; counts change stock only after an owner approves them.</string>
     <plurals name="counts_total">
         <item quantity="one">Page %1$d of %2$d · %3$d total</item>
         <item quantity="other">Page %1$d of %2$d · %3$d total</item>
@@ -234,7 +234,7 @@
     <string name="more_stocktakes_body">Count stock and approve differences</string>
     <string name="more_expenses">Expenses</string>
     <string name="more_expenses_body">Record and review shop spending</string>
-    <string name="more_audit">Audit log</string>
+    <string name="more_audit">Activity log</string>
     <string name="more_audit_body">A record of important shop changes</string>
     <string name="more_settings">Settings</string>
     <string name="more_settings_body">Profile, shop, appearance and team</string>
@@ -264,15 +264,15 @@
     <string name="expenses_notes">Notes (optional)</string>
 
     <!-- Audit -->
-    <string name="audit_title">Audit log</string>
+    <string name="audit_title">Activity log</string>
     <string name="audit_subtitle">Important changes made in the shop</string>
-    <string name="audit_loading">Loading audit log…</string>
-    <string name="audit_empty">Nothing audited yet</string>
-    <string name="audit_empty_body">Record an expense and its audit entry will appear here.</string>
+    <string name="audit_loading">Loading activity…</string>
+    <string name="audit_empty">No activity yet</string>
+    <string name="audit_empty_body">Record an expense and it will appear here.</string>
     <string name="audit_no_matches">No matching entries</string>
     <string name="audit_no_matches_body">Try a different search term.</string>
-    <string name="audit_search">Search actor, action, entity or id</string>
-    <string name="audit_entity_id">ID %1$s</string>
+    <string name="audit_search">Search by person, action or item</string>
+    <string name="audit_entity_id">Reference %1$s</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -303,48 +303,48 @@
     <string name="settings_shop_body_owner">Shown on receipts and reports. Only owners can change these.</string>
     <string name="settings_shop_body_staff">Only owners can change the shop details.</string>
     <string name="settings_manage">Manage</string>
-    <string name="settings_manage_body">Team, catalog and supplier tools.</string>
+    <string name="settings_manage_body">Manage your team, categories, brands and suppliers.</string>
     <string name="settings_team">Team</string>
     <string name="settings_team_body">Roles, access and pending invitations</string>
     <string name="settings_catalog">Categories &amp; brands</string>
-    <string name="settings_catalog_body">Organise products used in the inventory</string>
+    <string name="settings_catalog_body">Organise products by category and brand.</string>
     <string name="settings_suppliers">Suppliers</string>
     <string name="settings_suppliers_body">Contacts used when receiving stock</string>
     <string name="settings_loading">Loading settings…</string>
-    <string name="settings_sign_out_body">Sign out of this device. Your saved session will be removed.</string>
+    <string name="settings_sign_out_body">Sign out on this device. You’ll need to sign in again next time.</string>
 
     <!-- App updates -->
     <string name="updates_section_title">App updates</string>
-    <string name="updates_section_body">Check GitHub Releases for new versions of Everybuy.</string>
+    <string name="updates_section_body">Check for new Everybuy versions.</string>
     <string name="updates_card_title">Software update</string>
-    <string name="updates_card_body">Choose whether to receive stable or prerelease builds.</string>
+    <string name="updates_card_body">Choose Stable updates or early Dev updates.</string>
     <string name="updates_installed_version">Installed version</string>
     <string name="updates_channel_label">Update channel</string>
     <string name="updates_channel_stable">Stable</string>
     <string name="updates_channel_dev">Dev</string>
-    <string name="updates_channel_stable_hint">Published, non-prerelease releases only.</string>
-    <string name="updates_channel_dev_hint">Includes dev, alpha, beta and rc prereleases as well as stable releases.</string>
+    <string name="updates_channel_stable_hint">Only Stable updates.</string>
+    <string name="updates_channel_dev_hint">Get early Dev updates and Stable releases.</string>
     <string name="updates_check_now">Check for updates</string>
     <string name="updates_checking">Checking for updates…</string>
     <string name="updates_view_update">View update</string>
     <string name="updates_last_checked">Last checked %1$s</string>
     <string name="updates_status_idle">No update check yet.</string>
     <string name="updates_status_up_to_date">You’re up to date.</string>
-    <string name="updates_status_ahead_of_channel">Installed build (v%1$s) is ahead of the latest stable release (v%2$s) and cannot downgrade in place.</string>
+    <string name="updates_status_ahead_of_channel">This version (v%1$s) is newer than the latest Stable version (v%2$s). You can’t switch to an older version here.</string>
     <string name="updates_status_available">Update available: v%1$s</string>
-    <string name="updates_status_no_compatible_apk">v%1$s is available, but no compatible APK was found for this device.</string>
+    <string name="updates_status_no_compatible_apk">v%1$s is not available for this device.</string>
     <string name="updates_status_downloading">Downloading… %1$s of %2$s</string>
-    <string name="updates_status_verifying">Verifying APK…</string>
-    <string name="updates_status_ready_to_install">APK verified and ready to install.</string>
-    <string name="updates_status_needs_permission">Permission needed to install updates.</string>
+    <string name="updates_status_verifying">Checking the update…</string>
+    <string name="updates_status_ready_to_install">Update is ready to install.</string>
+    <string name="updates_status_needs_permission">Allow Everybuy to install the update.</string>
     <string name="updates_prompt_title">Update to v%1$s</string>
     <string name="updates_release_notes_title">Release notes</string>
     <string name="updates_not_now">Not now</string>
     <string name="updates_install_action">Download &amp; install</string>
     <string name="updates_install_now">Install</string>
     <string name="updates_downloading_label">Downloading update…</string>
-    <string name="updates_no_compatible_apk_body">This release does not include an APK matching your device’s processor architecture or a universal APK.</string>
-    <string name="updates_permission_prompt_body">Allow Everybuy to install unknown apps in Android settings to finish updating. You’ll return here automatically.</string>
+    <string name="updates_no_compatible_apk_body">This update isn’t available for your device.</string>
+    <string name="updates_permission_prompt_body">Android needs permission to install updates from Everybuy. Allow it in settings, then you’ll return here automatically.</string>
     <string name="updates_allow_installs">Open settings</string>
 
     <!-- Previews -->

@@ -56,7 +56,7 @@ sealed interface TeamState {
             _state.value = when (e.code()) {
                 401 -> TeamState.SessionExpired
                 403 -> TeamState.Forbidden("Only an owner can manage the team.")
-                else -> TeamState.Failed("The team could not be loaded (${e.code()}).")
+                else -> TeamState.Failed("The team could not be loaded. Try again.")
             }
         }
         catch (_: java.io.IOException) { _state.value = TeamState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -94,7 +94,7 @@ sealed interface TeamState {
                     401 -> TeamState.SessionExpired
                     403 -> TeamState.Forbidden("Only an owner can invite staff.")
                     409 -> current.copy(inviting = false, actionError = e.serverMessage() ?: "A user or invitation already exists for that email.")
-                    else -> current.copy(inviting = false, actionError = e.serverMessage() ?: "The invitation could not be sent (${e.code()}).")
+                    else -> current.copy(inviting = false, actionError = e.serverMessage() ?: "The invitation could not be sent. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(inviting = false, actionError = "Couldn’t connect. Check your internet and retry.") }
@@ -116,7 +116,7 @@ sealed interface TeamState {
                 when (e.code()) {
                     401 -> TeamState.SessionExpired
                     403 -> TeamState.Forbidden("Only an owner can revoke invitations.")
-                    else -> current.copy(revokingId = null, actionError = e.serverMessage() ?: "The invitation could not be revoked (${e.code()}).")
+                    else -> current.copy(revokingId = null, actionError = e.serverMessage() ?: "The invitation could not be cancelled. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(revokingId = null, actionError = "Couldn’t connect. Check your internet and retry.") }
@@ -155,7 +155,7 @@ sealed interface TeamState {
                     401 -> TeamState.SessionExpired
                     403 -> TeamState.Forbidden("Only an owner can manage the team.")
                     409 -> current.copy(busyStaffId = null, actionError = e.serverMessage() ?: "That change is not allowed.")
-                    else -> current.copy(busyStaffId = null, actionError = e.serverMessage() ?: "The change could not be saved (${e.code()}).")
+                    else -> current.copy(busyStaffId = null, actionError = e.serverMessage() ?: "The change could not be saved. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(busyStaffId = null, actionError = "Couldn’t connect. Check your internet and retry.") }
