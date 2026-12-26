@@ -46,7 +46,7 @@ sealed interface ProductDetailState {
             detailsResult.exceptionOrNull()?.let { throwable ->
                 _state.value = when (throwable) {
                     is CancellationException -> throw throwable
-                    is retrofit2.HttpException -> if (throwable.code() == 401) ProductDetailState.SessionExpired else ProductDetailState.Failed("Product could not be loaded (${throwable.code()}).")
+                    is retrofit2.HttpException -> if (throwable.code() == 401) ProductDetailState.SessionExpired else ProductDetailState.Failed("Product could not be loaded. Try again.")
                     is java.io.IOException -> ProductDetailState.Failed("Couldn’t connect. Check your internet and retry.")
                     else -> ProductDetailState.Failed("Product could not be loaded. Try again.")
                 }

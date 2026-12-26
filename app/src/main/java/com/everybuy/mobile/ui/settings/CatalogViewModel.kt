@@ -48,7 +48,7 @@ enum class CatalogKind(val label: String) { CATEGORIES("category"), BRANDS("bran
             _state.value = when (e.code()) {
                 401 -> CatalogState.SessionExpired
                 403 -> CatalogState.Forbidden("Only an owner can manage categories and brands.")
-                else -> CatalogState.Failed("Categories and brands could not be loaded (${e.code()}).")
+                else -> CatalogState.Failed("Categories and brands could not be loaded. Try again.")
             }
         }
         catch (_: java.io.IOException) { _state.value = CatalogState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -112,7 +112,7 @@ enum class CatalogKind(val label: String) { CATEGORIES("category"), BRANDS("bran
         401 -> CatalogState.SessionExpired
         403 -> CatalogState.Forbidden("Only an owner can manage categories and brands.")
         409 -> current.copy(actionError = "A ${kind.label} with that name already exists.")
-        else -> current.copy(actionError = e.serverMessage() ?: "Unable to save the ${kind.label} (${e.code()}).")
+        else -> current.copy(actionError = e.serverMessage() ?: "Could not save changes to ${kind.label}. Try again.")
     }
 
     private fun updateReady(transform: (CatalogState.Ready) -> CatalogState.Ready) {

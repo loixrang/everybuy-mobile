@@ -82,7 +82,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (state.editing) "Update the customer’s contact details and status." else "Customers keep credit sales and later repayments linked to the right person.",
+            if (state.editing) "Update the customer’s contact details and status." else "Link sales paid later and repayments to the right person.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -132,7 +132,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Active customer", style = MaterialTheme.typography.titleSmall)
-                    Text("Inactive customers cannot be selected for new credit sales.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Inactive customers can’t be used for unpaid sales.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = draft.active, onCheckedChange = { value -> viewModel.updateDraft { it.copy(active = value) } })
             }

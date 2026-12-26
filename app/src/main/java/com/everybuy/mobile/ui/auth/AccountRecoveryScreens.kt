@@ -166,7 +166,7 @@ fun ResetPasswordScreen(
                 state.done -> {
                     Text("Password updated", style = MaterialTheme.typography.titleLargeEmphasized)
                     Text(
-                        "Sign in with your new password. Other sessions were signed out.",
+                        "Sign in with your new password. Your other devices were signed out.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -179,7 +179,7 @@ fun ResetPasswordScreen(
                     Text("Reset link not valid", style = MaterialTheme.typography.titleLargeEmphasized)
                     Text(
                         if (linkError == "INVALID_TOKEN") "This reset link is invalid or has expired."
-                        else "This page needs a reset token from the email link.",
+                        else "Open the password reset link from your email.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
@@ -276,7 +276,7 @@ fun ResetPasswordScreen(
         if (token.isNullOrBlank()) {
             Text("Invitation not available", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(
-                "This invitation link is missing its token. Open the full link from your invitation email, or ask an owner for a new invitation.",
+                "This invitation link is incomplete. Open the full link from your email, or ask an owner for a new invitation.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -311,7 +311,7 @@ fun ResetPasswordScreen(
             }
             is InviteAcceptState.Done -> {
                 Text("Welcome to Everybuy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("Your staff account for ${current.email} is ready. Sign in with the password you just chose.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                Text("Your account for ${current.email} is ready. Sign in with the password you just chose.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) { Text("Back to sign in") }
             }
             is InviteAcceptState.Ready -> {

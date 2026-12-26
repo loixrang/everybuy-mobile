@@ -53,7 +53,7 @@ sealed interface ReceiveStockState {
             val initialId = initialProductId?.takeIf { id -> products.any { it.id == id } } ?: products.firstOrNull()?.id.orEmpty()
             _state.value = ReceiveStockState.Ready(products, suppliers, suppliersWarning, ReceiveStockDraft(productId = initialId))
         } catch (e: CancellationException) { throw e }
-        catch (e: retrofit2.HttpException) { _state.value = if (e.code() == 401) ReceiveStockState.SessionExpired else ReceiveStockState.Failed("Products could not be loaded (${e.code()}).") }
+        catch (e: retrofit2.HttpException) { _state.value = if (e.code() == 401) ReceiveStockState.SessionExpired else ReceiveStockState.Failed("Products could not be loaded. Try again.") }
         catch (e: java.io.IOException) { _state.value = ReceiveStockState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = ReceiveStockState.Failed("Products could not be loaded. Try again.") }
     }
@@ -83,7 +83,7 @@ sealed interface ReceiveStockState {
                 403 -> "This account cannot receive stock."
                 404 -> "The selected product or supplier could not be found."
                 409 -> "Stock changed before this receipt was applied. Refresh products and try again."
-                else -> "The receipt could not be saved (${e.code()})."
+                else -> "The receipt could not be saved. Try again."
             }
             _state.value = current.copy(saving = false, error = message)
         } catch (e: java.io.IOException) { _state.value = current.copy(saving = false, error = "Couldn’t connect. Retry the same receipt to avoid recording it twice.") }

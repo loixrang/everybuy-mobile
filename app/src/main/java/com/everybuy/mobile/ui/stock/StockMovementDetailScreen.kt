@@ -87,21 +87,21 @@ import com.everybuy.mobile.data.StockMovementDto
         }
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Ledger entry", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Stock movement", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 DetailRow("Product", productName ?: "Unknown product")
                 if (productName != null) TextButton(onClick = onProduct, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Open product") }
                 DetailRow("Movement type", movement.type)
                 DetailRow("Change", "${if (positive) "+" else ""}${movement.changePacks} packs")
                 movement.costPerPack?.let { DetailRow("Cost per pack", formatNaira(it)) }
                 movement.note?.takeIf { it.isNotBlank() }?.let { DetailRow("Note", it) }
-                movement.requestId?.let { DetailRow("Request ID", it) }
+                movement.requestId?.let { DetailRow("Reference", it) }
                 movement.saleItemId?.let { DetailRow("Sale item", it) }
                 movement.supplierId?.let { DetailRow("Supplier ID", it.toString()) }
                 DetailRow("Recorded by", movement.createdBy.ifBlank { "Unknown" })
                 DetailRow("Recorded at", formatLagosDateTime(movement.createdAt))
             }
         }
-        Text("Stock balances come from the movement ledger. Staff cannot edit ledger entries directly.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Stock balances are calculated from these movements. Saved movements can’t be edited.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     }
 }

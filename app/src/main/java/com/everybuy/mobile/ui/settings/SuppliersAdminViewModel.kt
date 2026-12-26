@@ -43,7 +43,7 @@ sealed interface SuppliersAdminState {
             _state.value = when (e.code()) {
                 401 -> SuppliersAdminState.SessionExpired
                 403 -> SuppliersAdminState.Forbidden("Only an owner can manage suppliers.")
-                else -> SuppliersAdminState.Failed("Suppliers could not be loaded (${e.code()}).")
+                else -> SuppliersAdminState.Failed("Suppliers could not be loaded. Try again.")
             }
         }
         catch (_: java.io.IOException) { _state.value = SuppliersAdminState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -73,7 +73,7 @@ sealed interface SuppliersAdminState {
                     401 -> SuppliersAdminState.SessionExpired
                     403 -> SuppliersAdminState.Forbidden("Only an owner can manage suppliers.")
                     409 -> current.copy(saving = false, actionError = e.serverMessage() ?: "A supplier with that name already exists.")
-                    else -> current.copy(saving = false, actionError = e.serverMessage() ?: "Unable to save supplier (${e.code()}).")
+                    else -> current.copy(saving = false, actionError = e.serverMessage() ?: "Could not save the supplier. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(saving = false, actionError = "Couldn’t connect. Check your internet and retry.") }
@@ -95,7 +95,7 @@ sealed interface SuppliersAdminState {
                 when (e.code()) {
                     401 -> SuppliersAdminState.SessionExpired
                     403 -> SuppliersAdminState.Forbidden("Only an owner can manage suppliers.")
-                    else -> current.copy(busyId = null, actionError = e.serverMessage() ?: "Unable to update supplier status (${e.code()}).")
+                    else -> current.copy(busyId = null, actionError = e.serverMessage() ?: "Could not update the supplier. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(busyId = null, actionError = "Couldn’t connect. Check your internet and retry.") }

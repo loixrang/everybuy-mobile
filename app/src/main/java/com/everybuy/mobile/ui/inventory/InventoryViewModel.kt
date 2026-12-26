@@ -37,7 +37,7 @@ sealed interface InventoryState {
         try {
             _state.value = InventoryState.Ready(repository.load())
         } catch (e: retrofit2.HttpException) {
-            _state.value = if (e.code() == 401) InventoryState.Unauthorized else InventoryState.Failed("Inventory could not be loaded (${e.code()}).")
+            _state.value = if (e.code() == 401) InventoryState.Unauthorized else InventoryState.Failed("Inventory could not be loaded. Try again.")
         } catch (e: java.io.IOException) { _state.value = InventoryState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { _state.value = InventoryState.Failed("Inventory could not be loaded. Try again.") }

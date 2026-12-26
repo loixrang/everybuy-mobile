@@ -69,7 +69,7 @@ class GitHubReleaseClient @Inject constructor() {
     suspend fun fetchReleases(etag: String? = null): FetchReleasesOutcome = withContext(Dispatchers.IO) {
         val url = UpdateVersionLogic.RELEASES_API_URL
         if (!UpdateVersionLogic.isTrustedApiUrl(url)) {
-            return@withContext FetchReleasesOutcome.Failure("Invalid update server URL.")
+            return@withContext FetchReleasesOutcome.Failure("Updates aren’t available right now.")
         }
 
         val request = buildReleasesRequest(etag)
@@ -96,7 +96,7 @@ class GitHubReleaseClient @Inject constructor() {
         onProgress: (bytesDownloaded: Long, totalBytes: Long) -> Unit,
     ): DownloadOutcome = withContext(Dispatchers.IO) {
         if (!UpdateVersionLogic.isTrustedDownloadUrl(url)) {
-            return@withContext DownloadOutcome.Failure("Download blocked: untrusted source URL.")
+            return@withContext DownloadOutcome.Failure("This download link isn’t available.")
         }
 
         destinationFile.parentFile?.mkdirs()
@@ -150,7 +150,7 @@ class GitHubReleaseClient @Inject constructor() {
 
                 if (downloaded == 0L) {
                     tempFile.delete()
-                    return@withContext DownloadOutcome.Failure("Downloaded APK is empty.")
+                    return@withContext DownloadOutcome.Failure("The downloaded update is empty.")
                 }
                 if (expectedSize > 0L && downloaded != expectedSize) {
                     tempFile.delete()
@@ -249,14 +249,13 @@ class GitHubReleaseClient @Inject constructor() {
                 val retrySeconds = retryDelaySeconds(retryAfter, rateLimitReset, nowMillis)
                 val retryHint = retrySeconds?.let(::formatRetryDelay)?.let { " Try again in $it." }
                     ?: " Try again later."
-                return ClassifiedHttpError("GitHub rate limit reached.$retryHint", true, githubMessage)
+                return ClassifiedHttpError("Too many update checks.$retryHint", true, githubMessage)
             }
-            val detail = githubMessage?.takeIf { it.isNotBlank() }?.let { " GitHub says: $it" }.orEmpty()
             val message = when (code) {
-                403 -> "GitHub denied the update request (403). Check access to the public releases.$detail"
-                404 -> "The Everybuy release repository or releases endpoint was not found (404).$detail"
-                in 500..599 -> "GitHub is having trouble right now ($code). Try again later.$detail"
-                else -> "Update request failed (HTTP $code).$detail"
+                403 -> "Updates aren’t available right now. Try again later."
+                404 -> "Couldn’t find Everybuy updates. Try again later."
+                in 500..599 -> "Updates are temporarily unavailable. Try again later."
+                else -> "Couldn’t check for updates. Try again later."
             }
             return ClassifiedHttpError(message, false, githubMessage)
         }

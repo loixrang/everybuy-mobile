@@ -29,7 +29,7 @@ fun validateStockAdjustment(product: ProductDto, quantityInput: String, directio
     if (note.isEmpty()) return "A reason is required and is recorded in movement history."
     if (note.length > 500) return "Reason must be at most 500 characters."
     if (direction !in setOf("Add", "Sub")) return "Choose whether to add or remove stock."
-    if (direction == "Add" && product.costPerPack == null) return "This product has no recorded acquisition cost. Add its known cost per pack in product setup before increasing stock."
+    if (direction == "Add" && product.costPerPack == null) return "This product has no purchase cost recorded. Add its known cost per pack in product details before increasing stock."
     if (direction == "Sub" && quantity > product.stockPacks) return "Not enough stock for this removal. Reload the product and try again."
     return null
 }
@@ -67,7 +67,7 @@ class StockAdjustmentViewModel @Inject constructor(private val repository: Stock
                 403 -> StockAdjustmentState.Failed("Only owners can adjust stock.")
                 404 -> StockAdjustmentState.Failed("The selected product no longer exists. Reload and try again.")
                 409 -> StockAdjustmentState.Failed(if (direction == "Sub") "Not enough stock for this removal. The balance may have changed; reload and try again." else "Stock changed before this adjustment. Reload and retry.")
-                else -> StockAdjustmentState.Failed("Stock could not be adjusted (${e.code()}). Retry the same adjustment if the connection was interrupted.")
+                else -> StockAdjustmentState.Failed("Stock could not be adjusted. Retry the same adjustment if the connection was interrupted.")
             }
         } catch (e: java.io.IOException) {
             _state.value = StockAdjustmentState.Failed("Couldn’t connect. Retry the same adjustment to avoid applying it twice.")

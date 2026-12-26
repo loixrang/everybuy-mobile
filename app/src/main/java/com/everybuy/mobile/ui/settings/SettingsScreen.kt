@@ -204,7 +204,7 @@ fun SettingsScreen(
                                 current.shopError?.let { error -> item { FeedbackCard(error, true, { viewModel.clearShopFeedback() }) } }
                                 item { SectionSurface {
                                     SettingsCardHeader(icon = Icons.Rounded.Storefront, title = "Shop information", supporting = if (current.shopMissing) stringResource(if (isOwner) R.string.settings_shop_body_owner else R.string.settings_shop_body_staff) else null)
-                                    if (current.shopMissing) Text("Shop details are not available yet. Ask an administrator to set them up on the web app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (current.shopMissing) Text("Shop details aren’t available yet. Ask an owner to add them in Everybuy on the web.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     current.shop?.let { shop ->
                                         listOf("Shop name" to shopValue(shop.name), "Address" to shopValue(shop.address), "Phone" to shopValue(shop.phone), "Currency" to shopValue(shop.currency), "Timezone" to shopValue(shop.timezone), "Receipt footer" to shopValue(shop.receiptFooter)).forEach { (label, value) -> LabeledValue(label, value) }
                                         if (isOwner) FilledTonalButton(onClick = { viewModel.clearShopFeedback(); showShopDialog = true }, enabled = !current.savingShop, modifier = Modifier.fillMaxWidth()) { Text("Edit shop details") }

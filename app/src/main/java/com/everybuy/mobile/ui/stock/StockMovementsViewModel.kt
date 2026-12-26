@@ -109,7 +109,7 @@ class StockMovementsViewModel @Inject constructor(
             _state.value = if (e.code() == 401) {
                 StockMovementsState.SessionExpired
             } else {
-                StockMovementsState.Failed("Stock movements could not be loaded (${e.code()}).")
+                StockMovementsState.Failed("Stock movements could not be loaded. Try again.")
             }
         } catch (e: java.io.IOException) {
             _state.value = StockMovementsState.Failed("Couldn’t connect. Check your internet and retry.")
@@ -144,7 +144,7 @@ class StockMovementsViewModel @Inject constructor(
             } else {
                 _state.value = current.copy(
                     loadingMore = false,
-                    moreError = "More movements could not be loaded (${e.code()}).",
+                    moreError = "More movements could not be loaded. Try again.",
                 )
             }
         } catch (e: java.io.IOException) {

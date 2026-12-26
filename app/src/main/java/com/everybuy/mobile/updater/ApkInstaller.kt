@@ -57,7 +57,7 @@ class ApkInstaller @Inject constructor(
         installedVersionCode: Int,
     ): ApkVerificationResult = withContext(Dispatchers.IO) {
         if (!file.isFile || file.length() == 0L) {
-            return@withContext ApkVerificationResult.Invalid("The downloaded APK file is missing or empty.")
+            return@withContext ApkVerificationResult.Invalid("The downloaded update is missing or empty.")
         }
 
         val expectedSha256 = UpdateVersionLogic.parseSha256Digest(expectedDigest)
@@ -66,7 +66,7 @@ class ApkInstaller @Inject constructor(
             if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
                 file.delete()
                 return@withContext ApkVerificationResult.Invalid(
-                    "The downloaded APK failed integrity verification (SHA-256 mismatch).",
+                    "The downloaded update couldn’t be verified. Try again.",
                 )
             }
         }
@@ -86,13 +86,13 @@ class ApkInstaller @Inject constructor(
             null
         } ?: run {
             file.delete()
-            return@withContext ApkVerificationResult.Invalid("The downloaded file is not a valid Android APK.")
+            return@withContext ApkVerificationResult.Invalid("The downloaded update file isn’t valid.")
         }
 
         if (archiveInfo.packageName != context.packageName) {
             file.delete()
             return@withContext ApkVerificationResult.Invalid(
-                "This APK is for a different app package (${archiveInfo.packageName}) and cannot update Everybuy.",
+                "This file isn’t an Everybuy update.",
             )
         }
 
@@ -100,7 +100,7 @@ class ApkInstaller @Inject constructor(
         if (archiveVersionCode <= installedVersionCode.toLong()) {
             file.delete()
             return@withContext ApkVerificationResult.Invalid(
-                "This APK version ($archiveVersionCode) is not newer than the installed build ($installedVersionCode).",
+                "This version isn’t newer than the one already installed.",
             )
         }
 
