@@ -110,7 +110,7 @@ import com.everybuy.mobile.data.SaleItemDto
         sale.payments.forEach { payment -> PaymentCard(payment) }
         if (sale.items.any { it.costPerPack == null }) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), shape = RoundedCornerShape(16.dp)) {
-                Text("One or more sale lines have no cost snapshot. An owner can repair missing costs from the web workspace.", Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall)
+                Text("One or more sale items are missing their purchase cost. An owner can add it in Everybuy on the web.", Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
         Text("Sale ${sale.saleNumber} · Recorded ${formatLagosDateTime(sale.soldAt)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

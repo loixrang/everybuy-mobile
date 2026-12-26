@@ -56,7 +56,7 @@ sealed interface ProductFormState {
                 )
             }
         } catch (e: CancellationException) { throw e }
-        catch (e: retrofit2.HttpException) { _state.value = ProductFormState.Failed(if (e.code() == 403) "Only an owner can create or edit products." else "Product form could not be loaded (${e.code()}).") }
+        catch (e: retrofit2.HttpException) { _state.value = ProductFormState.Failed(if (e.code() == 403) "Only an owner can create or edit products." else "Product form could not be loaded. Try again.") }
         catch (e: java.io.IOException) { _state.value = ProductFormState.Failed("Couldn’t connect. Check your internet and retry.") }
         catch (_: Exception) { _state.value = ProductFormState.Failed("Product form could not be loaded. Try again.") }
     }
@@ -87,7 +87,7 @@ sealed interface ProductFormState {
                 400 -> "The product details were rejected. Check the values and try again."
                 401 -> "Your session has expired."
                 403 -> "Only a shop owner can create or edit products."
-                else -> "Product could not be saved (${e.code()})."
+                else -> "Product could not be saved. Try again."
             }
             _state.value = current.copy(saving = false, formError = message, sessionExpired = e.code() == 401)
         } catch (e: java.io.IOException) { _state.value = current.copy(saving = false, formError = "Couldn’t connect. Retry to save the product.") }

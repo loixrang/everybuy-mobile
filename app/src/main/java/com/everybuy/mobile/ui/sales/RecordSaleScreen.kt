@@ -127,7 +127,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
                 Text("Total ${formatNaira(result.sale.itemsTotal)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 Text("Amount paid ${formatNaira(paid)}", style = MaterialTheme.typography.bodyMedium)
                 Text("Balance ${formatNaira(balance.toPlainString())}", style = MaterialTheme.typography.bodyMedium)
-                if (result.replayed) Text("The server confirmed this sale from your previous retry.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                if (result.replayed) Text("This sale was saved from your earlier attempt.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,11 +192,11 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Sell packs or bags from the same stock balance. Prices and stock are verified by the server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Sell packs or bags from the same stock balance. Prices and stock are checked before the sale is saved.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.customerWarning?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall) }
         customerRefreshError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onRetryCustomerRefresh) { Text("Retry customer refresh") }
+            TextButton(onClick = onRetryCustomerRefresh) { Text("Reload customers") }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
@@ -230,7 +230,7 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
                 }
             }
         } else if (productSearchQuery.isNotBlank()) {
-            Text("No active product with stock matches that search.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No in-stock products match that search.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Text("Items", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -249,8 +249,8 @@ private val paymentMethods = listOf("cash" to "Cash", "transfer" to "Transfer", 
             onSelect = { viewModel.setCustomer(it.orEmpty()) },
             onNewCustomer = onNewCustomer,
         )
-        if (customers.isEmpty()) Text("No customers available. A customer is required only when the sale has an unpaid balance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(state.amountPaid, viewModel::setAmountPaid, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Amount paid (₦)") }, placeholder = { Text("0") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), supportingText = { Text(if (nothingPaid) "Nothing paid is recorded as a credit sale." else "Payment for this sale") })
+        if (customers.isEmpty()) Text("Add a customer to record an unpaid balance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(state.amountPaid, viewModel::setAmountPaid, Modifier.fillMaxWidth().keyboardScrollIntoView(), label = { Text("Amount paid (₦)") }, placeholder = { Text("0") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), supportingText = { Text(if (nothingPaid) "If nothing is paid, the full amount is added to the customer’s balance." else "Payment for this sale") })
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(paymentMethods, key = { it.first }) { (value, label) ->
                 FilterChip(selected = state.method == value, onClick = { viewModel.setMethod(value) }, enabled = !nothingPaid, label = { Text(label) })

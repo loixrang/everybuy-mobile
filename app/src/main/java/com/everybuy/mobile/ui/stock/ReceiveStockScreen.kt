@@ -144,7 +144,7 @@ import java.math.BigDecimal
                 } else {
                     Text("The receipt is recorded. The updated balance is unavailable.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 }
-                if (state.replayed) Text("The server confirmed this receipt from your previous retry.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+                if (state.replayed) Text("This receipt was saved from your earlier attempt.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

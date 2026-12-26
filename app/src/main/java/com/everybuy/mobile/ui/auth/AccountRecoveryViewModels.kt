@@ -129,7 +129,7 @@ sealed interface InviteAcceptState {
             } catch (e: CancellationException) { throw e }
             catch (e: retrofit2.HttpException) {
                 if (e.code() == 400) InviteAcceptState.Invalid("This invitation is no longer available. It may have expired, already been used, or been replaced. Ask an owner for a new invitation.")
-                else InviteAcceptState.Failed(e.serverMessage() ?: "The invitation could not be loaded (${e.code()}).")
+                else InviteAcceptState.Failed(e.serverMessage() ?: "The invitation could not be loaded. Try again.")
             }
             catch (_: java.io.IOException) { InviteAcceptState.Failed("We could not reach Everybuy. Check your connection and try again.") }
             catch (_: Exception) { InviteAcceptState.Failed("The invitation could not be loaded. Try again.") }
@@ -160,11 +160,11 @@ sealed interface InviteAcceptState {
                 when (e.code()) {
                     400 -> InviteAcceptState.Invalid("This invitation is no longer available. It may have expired, already been used, or been replaced. Ask an owner for a new invitation.")
                     409 -> current.copy(accepting = false, error = e.serverMessage() ?: "An account already exists for this email. Ask an owner for help.")
-                    else -> current.copy(accepting = false, error = e.serverMessage() ?: "Account setup failed. Please retry.")
+                    else -> current.copy(accepting = false, error = e.serverMessage() ?: "Couldn’t set up the account. Try again.")
                 }
             }
             catch (_: java.io.IOException) { current.copy(accepting = false, error = "We could not reach Everybuy. Check your connection and try again.") }
-            catch (_: Exception) { current.copy(accepting = false, error = "Account setup failed. Please retry.") }
+            catch (_: Exception) { current.copy(accepting = false, error = "Couldn’t set up the account. Try again.") }
         }
     }
 

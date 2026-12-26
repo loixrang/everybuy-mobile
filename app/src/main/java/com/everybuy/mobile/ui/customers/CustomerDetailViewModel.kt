@@ -50,9 +50,9 @@ sealed interface CustomerDetailState {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> CustomerDetailState.SessionExpired
-                403 -> CustomerDetailState.Failed("This account does not have staff access to customer statements.")
+                403 -> CustomerDetailState.Failed("You don’t have access to customer statements.")
                 404 -> CustomerDetailState.NotFound
-                else -> CustomerDetailState.Failed("The customer statement could not be loaded (${e.code()}).")
+                else -> CustomerDetailState.Failed("The customer statement could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = CustomerDetailState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -102,11 +102,11 @@ sealed interface CustomerDetailState {
             if (e.code() == 401) { _state.value = CustomerDetailState.SessionExpired; return@launch }
             val message = when (e.code()) {
                 400 -> e.serverMessage() ?: "The repayment was rejected. Check the amount and try again."
-                403 -> "This account does not have staff access to record repayments."
+                403 -> "You don’t have access to record repayments."
                 404 -> "This customer or sale no longer exists. Reload the statement and try again."
                 409 -> e.serverMessage() ?: "This sale no longer has an outstanding balance. Reload the statement."
                 429 -> "Too many requests. Wait a moment and try again."
-                else -> e.serverMessage() ?: "The repayment could not be recorded (${e.code()})."
+                else -> e.serverMessage() ?: "The repayment could not be recorded. Try again."
             }
             _state.value = current.copy(submitting = false, repaymentError = message)
         }

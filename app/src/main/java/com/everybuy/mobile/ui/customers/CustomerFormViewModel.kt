@@ -62,9 +62,9 @@ sealed interface CustomerFormState {
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> CustomerFormState.Failed("Your session has expired. Sign in again.")
-                403 -> CustomerFormState.Failed("This account does not have staff access to customers.")
+                403 -> CustomerFormState.Failed("You don’t have access to customers.")
                 404 -> CustomerFormState.Failed("Customer not found.")
-                else -> CustomerFormState.Failed("The customer form could not be loaded (${e.code()}).")
+                else -> CustomerFormState.Failed("The customer form could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = CustomerFormState.Failed("Couldn’t connect. Check your internet and retry.") }
@@ -111,11 +111,11 @@ sealed interface CustomerFormState {
             val message = when (e.code()) {
                 400 -> e.serverMessage() ?: "The customer details were rejected. Check the values and try again."
                 401 -> "Your session has expired."
-                403 -> "This account does not have staff access to customers."
+                403 -> "You don’t have access to customers."
                 404 -> "This customer no longer exists. Reload customers and try again."
                 409 -> "A customer with this name already exists."
                 429 -> "Too many requests. Wait a moment and try again."
-                else -> e.serverMessage() ?: "The customer could not be saved (${e.code()})."
+                else -> e.serverMessage() ?: "The customer could not be saved. Try again."
             }
             _state.value = current.copy(saving = false, formError = message, sessionExpired = e.code() == 401)
         }

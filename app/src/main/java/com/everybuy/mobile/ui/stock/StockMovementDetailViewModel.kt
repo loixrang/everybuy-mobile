@@ -43,7 +43,7 @@ sealed interface StockMovementDetailState {
             _state.value = when (e.code()) {
                 401 -> StockMovementDetailState.SessionExpired
                 404 -> StockMovementDetailState.NotFound
-                else -> StockMovementDetailState.Failed("This movement could not be loaded (${e.code()}).")
+                else -> StockMovementDetailState.Failed("This movement could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = StockMovementDetailState.Failed("Couldn’t connect. Check your internet and retry.") }

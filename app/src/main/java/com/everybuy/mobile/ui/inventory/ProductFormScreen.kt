@@ -89,7 +89,7 @@ private val packNames = listOf("Small Pack", "Twin Pack", "Jumbo Pack", "Wipes",
         Text("Half-bag pricing is optional and requires an even pack count.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ProductEntry("Half-bag price (₦)", d.halfBagPrice, state.errors["halfBagPrice"], { value -> viewModel.updateDraft { it.copy(halfBagPrice = value) } }, KeyboardType.Decimal)
         ProductEntry("Minimum half-bag price (₦)", d.minHalfBagPrice, state.errors["minHalfBagPrice"], { value -> viewModel.updateDraft { it.copy(minHalfBagPrice = value) } }, KeyboardType.Decimal)
-        Text("Acquisition cost", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+        Text("Purchase cost", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
         ProductEntry("Cost per pack (₦, optional)", d.costPerPack, state.errors["costPerPack"], { value -> viewModel.updateDraft { it.copy(costPerPack = value) } }, KeyboardType.Decimal)
         if (state.editing) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Product active", style = MaterialTheme.typography.titleMedium)

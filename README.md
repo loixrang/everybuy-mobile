@@ -97,4 +97,4 @@ The workflow runs `testDebugUnitTest`, assembles the configured release variant,
 
 ## Current scope
 
-Email/password + TOTP authentication, encrypted session cookies, staff-profile authorization, theme preference selection, product browsing/search/filtering/details and Owner-only product create/edit forms, daily/monthly/profit overview, stock movements/receipts/adjustments, stocktakes, sales, customers, expenses, audit, and settings (profile, shop, team, catalog, suppliers) are implemented. See the parent `MIGRATION_PLAN.md` for remaining verification and release work.
+Email/password + TOTP authentication, encrypted session cookies, staff-profile authorization, theme preferences (including optional AMOLED dark mode), product browsing/search/filtering/details and Owner-only product create/edit forms, daily/monthly/profit overview, stock movements/receipts/adjustments, stocktakes, sales, customers, expenses, activity history, and settings (profile, shop, appearance and font, app updates, team, catalog, suppliers) are implemented. Remaining work is runtime verification against a live backend and on Android devices.

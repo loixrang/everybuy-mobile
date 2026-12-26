@@ -68,8 +68,8 @@ const val STATUS_INACTIVE = "INACTIVE"
         catch (e: retrofit2.HttpException) {
             _state.value = when (e.code()) {
                 401 -> CustomersState.SessionExpired
-                403 -> CustomersState.Failed("This account does not have staff access to customers.")
-                else -> CustomersState.Failed("Customers could not be loaded (${e.code()}).")
+                403 -> CustomersState.Failed("You don’t have access to customers.")
+                else -> CustomersState.Failed("Customers could not be loaded. Try again.")
             }
         }
         catch (e: java.io.IOException) { _state.value = CustomersState.Failed("Couldn’t connect. Check your internet and retry.") }

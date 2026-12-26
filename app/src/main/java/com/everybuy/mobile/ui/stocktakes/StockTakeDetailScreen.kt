@@ -178,7 +178,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                         Text("$progress%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(8.dp))
-                    Text(if (isOwner) "Approving applies each difference to stock and writes it to the movement ledger." else "An owner approves the count. Saved counts never change stock on their own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (isOwner) "Approving updates stock and records each difference in stock history." else "An owner approves the count. Saved counts never change stock on their own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -192,7 +192,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Value stock before approving", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("These counts increase stock for products with no recorded acquisition cost. Enter the known opening cost in product setup; physical counts do not set a cost.", style = MaterialTheme.typography.bodySmall)
+                        Text("These counts increase stock for products with no purchase cost recorded. Add the known cost in product details; physical counts do not set a cost.", style = MaterialTheme.typography.bodySmall)
                         unvaluedIncreases.forEach { item ->
                             Text(item.productName, modifier = Modifier.clickable { onEditProduct(item.productId) }.padding(vertical = 2.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                         }
@@ -206,7 +206,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Stocktake approved", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(detail.finalizedAt?.let { "Stock balances were updated on ${formatLagosDateTime(it)}. Each difference is recorded as an adjustment in the movement ledger." } ?: "Stock balances were updated and the differences were recorded as adjustments.", style = MaterialTheme.typography.bodySmall)
+                        Text(detail.finalizedAt?.let { "Stock balances were updated on ${formatLagosDateTime(it)}. Each difference was saved as a stock adjustment." } ?: "Stock balances were updated and the differences were saved as adjustments.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -235,7 +235,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
                         ) { if (state.actionBusy) ExpressiveLoadingIndicator(Modifier.height(18.dp)) else Text("Approve stocktake") }
                     }
                     if (!allCounted) Text("Every product must be counted before approval.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (unvaluedIncreases.isNotEmpty()) Text("Record the known acquisition cost for each stock increase before approval.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (unvaluedIncreases.isNotEmpty()) Text("Add the purchase cost for each stock increase before approval.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -244,7 +244,7 @@ import com.everybuy.mobile.data.StockTakeItemDto
             item {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("No products in this stocktake", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("The stocktake was created when no active products existed. Add a product, then start a new stocktake.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                    Text("There were no active products when this stocktake started. Add a product, then start another stocktake.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         } else {

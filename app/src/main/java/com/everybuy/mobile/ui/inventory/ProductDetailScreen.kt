@@ -96,7 +96,7 @@ import com.everybuy.mobile.data.StockMovementDto
         Spacer(Modifier.height(16.dp))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Product setup", style = MaterialTheme.typography.titleMedium)
+                Text("Product details", style = MaterialTheme.typography.titleMedium)
                 DetailLine("Pieces per pack", product.piecesPerPack?.toString() ?: "Not set")
                 DetailLine("Status", if (product.active) "Active" else "Inactive")
             }
