@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.luminance
 import androidx.graphics.shapes.Morph
 import com.everybuy.mobile.R
 import com.everybuy.mobile.data.AuthState
@@ -151,11 +152,7 @@ private fun AuthFlow(
 ) {
     when (state) {
         AuthState.Loading -> ConnectingScreen(
-            isDark = resolveThemeAppearance(
-                theme,
-                amoledDarkMode,
-                androidx.compose.foundation.isSystemInDarkTheme(),
-            ) != ThemeAppearance.LIGHT,
+            isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
         )
         else -> SignInScreen(
             state = state,
