@@ -151,11 +151,11 @@ private fun AuthFlow(
 ) {
     when (state) {
         AuthState.Loading -> ConnectingScreen(
-            isDark = com.everybuy.mobile.ui.theme.resolveThemeAppearance(
+            isDark = resolveThemeAppearance(
                 theme,
                 amoledDarkMode,
                 androidx.compose.foundation.isSystemInDarkTheme(),
-            ) != com.everybuy.mobile.ui.theme.ThemeAppearance.LIGHT,
+            ) != ThemeAppearance.LIGHT,
         )
         else -> SignInScreen(
             state = state,
