@@ -191,9 +191,11 @@ fun AuthenticatedApp(
     user: AuthUser,
     staff: StaffProfile,
     theme: AppTheme,
+    amoledDarkMode: Boolean,
     font: AppFont,
     onSignOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setAmoledDarkMode: (Boolean) -> Unit,
     setFont: (AppFont) -> Unit,
 ) {
     val navController = rememberNavController()
@@ -269,9 +271,11 @@ fun AuthenticatedApp(
                         user = user,
                         staff = staff,
                         theme = theme,
+                        amoledDarkMode = amoledDarkMode,
                         font = font,
                         onSignOut = onSignOut,
                         setTheme = setTheme,
+                        setAmoledDarkMode = setAmoledDarkMode,
                         setFont = setFont,
                         modifier = Modifier.fillMaxSize().padding(top = shellHeaderHeight),
                         onOpenSettings = { navController.navigate("settings") },
@@ -296,9 +300,11 @@ fun AuthenticatedApp(
                     user = user,
                     staff = staff,
                     theme = theme,
+                    amoledDarkMode = amoledDarkMode,
                     font = font,
                     onSignOut = onSignOut,
                     setTheme = setTheme,
+                    setAmoledDarkMode = setAmoledDarkMode,
                     setFont = setFont,
                     modifier = Modifier.fillMaxSize().padding(top = shellHeaderHeight),
                     onOpenSettings = { navController.navigate("settings") },
@@ -503,21 +509,28 @@ private fun ShellHeader(
 
 private const val SHARED_AXIS_OFFSET_DP = 28
 private const val SHARED_AXIS_DURATION_MS = 300
+private const val SETTINGS_SHARED_AXIS_DURATION_MS = 420
 private const val REDUCED_MOTION_DURATION_MS = 180
 private val SharedAxisEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenMainTabs(): Boolean =
     initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes
 
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenSettingsScreens(): Boolean =
+    initialState.destination.route.isSettingsRoute() && targetState.destination.route.isSettingsRoute()
+
+private fun String?.isSettingsRoute(): Boolean = this == "settings" || this?.startsWith("settings/") == true
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisEnter(
     animationsEnabled: Boolean,
     offsetPx: Int,
+    durationMs: Int = SHARED_AXIS_DURATION_MS,
 ): EnterTransition =
     if (animationsEnabled) {
         slideInHorizontally(
-            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            animationSpec = tween(durationMs, easing = SharedAxisEasing),
             initialOffsetX = { offsetPx },
-        ) + fadeIn(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+        ) + fadeIn(tween(durationMs, easing = SharedAxisEasing))
     } else {
         fadeIn(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -525,12 +538,13 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisEnter(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisExit(
     animationsEnabled: Boolean,
     offsetPx: Int,
+    durationMs: Int = SHARED_AXIS_DURATION_MS,
 ): ExitTransition =
     if (animationsEnabled) {
         slideOutHorizontally(
-            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            animationSpec = tween(durationMs, easing = SharedAxisEasing),
             targetOffsetX = { -offsetPx },
-        ) + fadeOut(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+        ) + fadeOut(tween(durationMs, easing = SharedAxisEasing))
     } else {
         fadeOut(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -538,12 +552,13 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisExit(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopEnter(
     animationsEnabled: Boolean,
     offsetPx: Int,
+    durationMs: Int = SHARED_AXIS_DURATION_MS,
 ): EnterTransition =
     if (animationsEnabled) {
         slideInHorizontally(
-            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            animationSpec = tween(durationMs, easing = SharedAxisEasing),
             initialOffsetX = { -offsetPx },
-        ) + fadeIn(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+        ) + fadeIn(tween(durationMs, easing = SharedAxisEasing))
     } else {
         fadeIn(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -551,12 +566,13 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopEnter
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopExit(
     animationsEnabled: Boolean,
     offsetPx: Int,
+    durationMs: Int = SHARED_AXIS_DURATION_MS,
 ): ExitTransition =
     if (animationsEnabled) {
         slideOutHorizontally(
-            animationSpec = tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing),
+            animationSpec = tween(durationMs, easing = SharedAxisEasing),
             targetOffsetX = { offsetPx },
-        ) + fadeOut(tween(SHARED_AXIS_DURATION_MS, easing = SharedAxisEasing))
+        ) + fadeOut(tween(durationMs, easing = SharedAxisEasing))
     } else {
         fadeOut(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -567,9 +583,11 @@ private fun NavGraph(
     user: AuthUser,
     staff: StaffProfile,
     theme: AppTheme,
+    amoledDarkMode: Boolean,
     font: AppFont,
     onSignOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setAmoledDarkMode: (Boolean) -> Unit,
     setFont: (AppFont) -> Unit,
     onOpenSettings: () -> Unit,
     updateState: com.everybuy.mobile.updater.UpdaterUiState,
@@ -577,19 +595,66 @@ private fun NavGraph(
     modifier: Modifier,
 ) {
     val animationsEnabled = remember { systemAnimationsEnabled() }
+    val settingsAnimationsEnabled = rememberSystemAnimationsEnabled()
     val offsetPx = with(LocalDensity.current) { SHARED_AXIS_OFFSET_DP.dp.roundToPx() }
     val enterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        { sharedAxisEnter(animationsEnabled, offsetPx) }
+        {
+            val settingsTransition = betweenSettingsScreens()
+            sharedAxisEnter(
+                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                offsetPx,
+                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+            )
+        }
     val exitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-        { sharedAxisExit(animationsEnabled, offsetPx) }
+        {
+            val settingsTransition = betweenSettingsScreens()
+            sharedAxisExit(
+                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                offsetPx,
+                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+            )
+        }
     val popEnterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        { sharedAxisPopEnter(animationsEnabled, offsetPx) }
+        {
+            val settingsTransition = betweenSettingsScreens()
+            sharedAxisPopEnter(
+                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                offsetPx,
+                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+            )
+        }
     val popExitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-        { sharedAxisPopExit(animationsEnabled, offsetPx) }
+        {
+            val settingsTransition = betweenSettingsScreens()
+            sharedAxisPopExit(
+                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                offsetPx,
+                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+            )
+        }
     val predictiveEnterValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> EnterTransition =
-        { scope, _ -> scope.sharedAxisPopEnter(animationsEnabled, offsetPx) }
+        { scope, _ ->
+            val settingsTransition = with(scope) { betweenSettingsScreens() }
+            with(scope) {
+                sharedAxisPopEnter(
+                    if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                    offsetPx,
+                    if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+                )
+            }
+        }
     val predictiveExitValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> ExitTransition =
-        { scope, _ -> scope.sharedAxisPopExit(animationsEnabled, offsetPx) }
+        { scope, _ ->
+            val settingsTransition = with(scope) { betweenSettingsScreens() }
+            with(scope) {
+                sharedAxisPopExit(
+                    if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
+                    offsetPx,
+                    if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
+                )
+            }
+        }
     NavHost(
         navController,
         startDestination = "inventory",
@@ -651,6 +716,8 @@ private fun NavGraph(
                 role = staff.role,
                 theme = theme,
                 onThemeChange = setTheme,
+                amoledDarkMode = amoledDarkMode,
+                onAmoledDarkModeChange = setAmoledDarkMode,
                 font = font,
                 onFontChange = setFont,
                 isOwner = staff.role == "Owner",
@@ -672,7 +739,8 @@ private fun NavGraph(
         composable("settings/profile") {
             SettingsScreen(
                 userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
-                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                theme = theme, onThemeChange = setTheme, amoledDarkMode = amoledDarkMode,
+                onAmoledDarkModeChange = setAmoledDarkMode, font = font, onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
@@ -684,7 +752,8 @@ private fun NavGraph(
         }
         composable("settings/appearance") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
-                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                theme = theme, onThemeChange = setTheme, amoledDarkMode = amoledDarkMode,
+                onAmoledDarkModeChange = setAmoledDarkMode, font = font, onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
@@ -695,7 +764,8 @@ private fun NavGraph(
         }
         composable("settings/updates") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
-                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                theme = theme, onThemeChange = setTheme, amoledDarkMode = amoledDarkMode,
+                onAmoledDarkModeChange = setAmoledDarkMode, font = font, onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
@@ -706,7 +776,8 @@ private fun NavGraph(
         }
         composable("settings/shop") {
             SettingsScreen(userName = user.name.ifBlank { user.email }, userEmail = user.email, role = staff.role,
-                theme = theme, onThemeChange = setTheme, font = font, onFontChange = setFont,
+                theme = theme, onThemeChange = setTheme, amoledDarkMode = amoledDarkMode,
+                onAmoledDarkModeChange = setAmoledDarkMode, font = font, onFontChange = setFont,
                 isOwner = staff.role == "Owner",
                 onOpenProfile = {}, onOpenAppearance = {}, onOpenUpdates = {}, onOpenShop = {},
                 onOpenTeam = { navController.navigate("settings/team") }, onOpenCatalog = { navController.navigate("settings/catalog") },
