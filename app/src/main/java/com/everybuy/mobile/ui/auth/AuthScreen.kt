@@ -73,12 +73,14 @@ import com.everybuy.mobile.ui.theme.systemAnimationsEnabled
 fun AuthScreen(
     state: AuthState,
     theme: AppTheme,
+    amoledDarkMode: Boolean,
     font: AppFont,
     signIn: (String, String) -> Unit,
     verifyTotp: (String) -> Unit,
     retrySession: () -> Unit,
     signOut: () -> Unit,
     setTheme: (AppTheme) -> Unit,
+    setAmoledDarkMode: (Boolean) -> Unit,
     setFont: (AppFont) -> Unit,
     deepLink: AuthDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
@@ -119,9 +121,11 @@ fun AuthScreen(
                     user = current.user,
                     staff = current.staff,
                     theme = theme,
+                    amoledDarkMode = amoledDarkMode,
                     font = font,
                     onSignOut = signOut,
                     setTheme = setTheme,
+                    setAmoledDarkMode = setAmoledDarkMode,
                     setFont = setFont,
                 )
             } else {

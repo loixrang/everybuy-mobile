@@ -1,6 +1,7 @@
 package com.everybuy.mobile.ui.auth
 
 import com.everybuy.mobile.ui.components.keyboardScrollIntoView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.SkeletonBox
 import com.everybuy.mobile.ui.components.SkeletonGroup
@@ -62,12 +67,34 @@ fun ForgotPasswordScreen(onBack: () -> Unit, viewModel: ForgotPasswordViewModel 
             )
             val sentTo = state.sentTo
             if (sentTo != null) {
-                Text(
-                    "If an account exists for $sentTo, a reset link is on its way. Check the inbox and spam folder.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = colors.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colors.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = colors.primary,
+                        )
+                        Text(
+                            "If an account exists for $sentTo, a reset link is on its way. Check the inbox and spam folder.",
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurface,
+                        )
+                    }
+                }
                 Button(
                     onClick = { viewModel.reset() },
                     modifier = Modifier.fillMaxWidth(),
