@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import com.everybuy.mobile.ui.components.ExpressiveLoadingIndicator
 import com.everybuy.mobile.ui.components.SkeletonBox
 import com.everybuy.mobile.ui.components.SkeletonGroup
@@ -28,55 +28,99 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.everybuy.mobile.ui.components.VerticalSpacer
 
-@Composable fun ForgotPasswordScreen(onBack: () -> Unit, viewModel: ForgotPasswordViewModel = hiltViewModel()) {
+@Composable
+fun ForgotPasswordScreen(onBack: () -> Unit, viewModel: ForgotPasswordViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text("Reset your password", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Enter the email address on your Everybuy account and we will send a reset link. The link expires after one hour.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        val sentTo = state.sentTo
-        if (sentTo != null) {
-            Spacer(Modifier.height(20.dp))
-            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    AuthScreenLayout {
+        AuthBrandHeader()
+        VerticalSpacer(24.dp)
+        AuthFormCard {
+            Text("Reset your password", style = MaterialTheme.typography.titleLargeEmphasized)
+            Text(
+                "Enter the email address on your Everybuy account and we will send a reset link. The link expires after one hour.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            val sentTo = state.sentTo
+            if (sentTo != null) {
                 Text(
                     "If an account exists for $sentTo, a reset link is on its way. Check the inbox and spam folder.",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                Button(
+                    onClick = { viewModel.reset() },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        disabledContainerColor = colors.surfaceContainerHigh,
+                        disabledContentColor = colors.onSurfaceVariant,
+                    ),
+                ) { Text("Use a different email") }
+            } else {
+                OutlinedTextField(
+                    value = state.email,
+                    onValueChange = viewModel::setEmail,
+                    modifier = Modifier.fillMaxWidth().keyboardScrollIntoView(),
+                    label = { Text("Email address") },
+                    singleLine = true,
+                    enabled = !state.sending,
+                    isError = state.error != null,
+                    shape = MaterialTheme.shapes.large,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            focusManager.clearFocus()
+                            viewModel.submit()
+                        },
+                    ),
+                )
+                state.error?.let {
+                    Text(
+                        it,
+                        color = colors.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                Button(
+                    onClick = { viewModel.submit() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.sending && state.email.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        disabledContainerColor = colors.surfaceContainerHigh,
+                        disabledContentColor = colors.onSurfaceVariant,
+                    ),
+                ) {
+                    if (state.sending) ExpressiveLoadingIndicator(Modifier.height(20.dp)) else Text("Send reset link")
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { viewModel.reset() }, modifier = Modifier.fillMaxWidth()) { Text("Use a different email") }
-        } else {
-            Spacer(Modifier.height(20.dp))
-            OutlinedTextField(
-                state.email,
-                viewModel::setEmail,
-                Modifier.fillMaxWidth().keyboardScrollIntoView(),
-                label = { Text("Email address") },
-                singleLine = true,
-                enabled = !state.sending,
-            )
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
-            Button(onClick = { viewModel.submit() }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), enabled = !state.sending && state.email.isNotBlank()) {
-                if (state.sending) ExpressiveLoadingIndicator(Modifier.height(20.dp)) else Text("Send reset link")
-            }
+            TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to sign in") }
         }
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("Back to sign in") }
     }
 }
 
-@Composable fun ResetPasswordScreen(
+@Composable
+fun ResetPasswordScreen(
     token: String?,
     linkError: String?,
     onBackToSignIn: () -> Unit,
@@ -84,68 +128,117 @@ import androidx.hilt.navigation.compose.hiltViewModel
 ) {
     val state by viewModel.state.collectAsState()
     val invalidLink = token.isNullOrBlank() || linkError != null
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
-        if (state.done) {
-            Text("Password updated", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Sign in with your new password. Other sessions were signed out.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) { Text("Back to sign in") }
-            return@Column
+    val colors = MaterialTheme.colorScheme
+    val confirmationFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    AuthScreenLayout {
+        AuthBrandHeader()
+        VerticalSpacer(24.dp)
+        AuthFormCard {
+            when {
+                state.done -> {
+                    Text("Password updated", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(
+                        "Sign in with your new password. Other sessions were signed out.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Text("Back to sign in")
+                    }
+                }
+                invalidLink -> {
+                    Text("Reset link not valid", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(
+                        if (linkError == "INVALID_TOKEN") "This reset link is invalid or has expired."
+                        else "This page needs a reset token from the email link.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        "Reset links expire after one hour and can be used once.",
+                        color = colors.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Text("Request a new link")
+                    }
+                    TextButton(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Text("Back to sign in")
+                    }
+                }
+                else -> {
+                    Text("Choose a new password", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(
+                        "Use between $PASSWORD_MIN and $PASSWORD_MAX characters.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = state.password,
+                        onValueChange = viewModel::setPassword,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .keyboardScrollIntoView(),
+                        label = { Text("New password") },
+                        singleLine = true,
+                        enabled = !state.saving,
+                        isError = state.error != null,
+                        shape = MaterialTheme.shapes.large,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { confirmationFocusRequester.requestFocus() }),
+                    )
+                    OutlinedTextField(
+                        value = state.confirmation,
+                        onValueChange = viewModel::setConfirmation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .keyboardScrollIntoView()
+                            .focusRequester(confirmationFocusRequester),
+                        label = { Text("Confirm new password") },
+                        singleLine = true,
+                        enabled = !state.saving,
+                        isError = state.error != null,
+                        shape = MaterialTheme.shapes.large,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                focusManager.clearFocus()
+                                token?.let(viewModel::submit)
+                            },
+                        ),
+                    )
+                    state.error?.let {
+                        Text(
+                            it,
+                            color = colors.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            focusManager.clearFocus()
+                            token?.let(viewModel::submit)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.saving && state.password.isNotBlank() && state.confirmation.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            disabledContainerColor = colors.surfaceContainerHigh,
+                            disabledContentColor = colors.onSurfaceVariant,
+                        ),
+                    ) {
+                        if (state.saving) ExpressiveLoadingIndicator(Modifier.height(20.dp)) else Text("Update password")
+                    }
+                    TextButton(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Text("Back to sign in")
+                    }
+                }
+            }
         }
-        if (invalidLink) {
-            Text("Reset link not valid", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                if (linkError == "INVALID_TOKEN") "This reset link is invalid or has expired."
-                else "This page needs a reset token from the email link.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                "Reset links expire after one hour and can be used once.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) { Text("Request a new link") }
-            return@Column
-        }
-        Text("Choose a new password", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Use between $PASSWORD_MIN and $PASSWORD_MAX characters.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Spacer(Modifier.height(20.dp))
-        OutlinedTextField(
-            state.password,
-            viewModel::setPassword,
-            Modifier.fillMaxWidth().keyboardScrollIntoView(),
-            label = { Text("New password") },
-            singleLine = true,
-            enabled = !state.saving,
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            state.confirmation,
-            viewModel::setConfirmation,
-            Modifier.fillMaxWidth().keyboardScrollIntoView(),
-            label = { Text("Confirm new password") },
-            singleLine = true,
-            enabled = !state.saving,
-            visualTransformation = PasswordVisualTransformation(),
-        )
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
-        Button(onClick = { token?.let(viewModel::submit) }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), enabled = !state.saving && state.password.isNotBlank() && state.confirmation.isNotBlank()) {
-            if (state.saving) ExpressiveLoadingIndicator(Modifier.height(20.dp)) else Text("Update password")
-        }
-        TextButton(onClick = onBackToSignIn, modifier = Modifier.padding(top = 8.dp)) { Text("Back to sign in") }
     }
 }
 
