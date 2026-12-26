@@ -82,6 +82,8 @@ fun SettingsScreen(
     role: String,
     theme: AppTheme,
     onThemeChange: (AppTheme) -> Unit,
+    amoledDarkMode: Boolean,
+    onAmoledDarkModeChange: (Boolean) -> Unit,
     font: AppFont,
     onFontChange: (AppFont) -> Unit,
     isOwner: Boolean,
@@ -119,7 +121,6 @@ fun SettingsScreen(
         AppTheme.SYSTEM -> stringResource(R.string.theme_system)
         AppTheme.LIGHT -> stringResource(R.string.theme_light)
         AppTheme.DARK -> stringResource(R.string.theme_dark)
-        AppTheme.AMOLED -> stringResource(R.string.theme_amoled)
     } }
     val fontLabels = AppFont.entries.map { option -> if (option == AppFont.SYSTEM) stringResource(R.string.font_system) else stringResource(R.string.font_poppins) }
 
@@ -171,6 +172,20 @@ fun SettingsScreen(
                         Text(stringResource(R.string.settings_theme_mode), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.settings_theme_mode_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ConnectedButtonGroup(options = AppTheme.entries.toList(), selected = theme, onSelect = onThemeChange, label = { themeLabels[it.ordinal] })
+                        if (theme == AppTheme.DARK) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.settings_amoled_dark_mode),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Switch(checked = amoledDarkMode, onCheckedChange = onAmoledDarkModeChange)
+                            }
+                        }
                         HorizontalDivider()
                         SettingsCardHeader(icon = Icons.Rounded.TextFields, title = stringResource(R.string.settings_font), supporting = stringResource(R.string.settings_font_body))
                         ConnectedButtonGroup(options = AppFont.entries.toList(), selected = font, onSelect = onFontChange, label = { fontLabels[it.ordinal] })

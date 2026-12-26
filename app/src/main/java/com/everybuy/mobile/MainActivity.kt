@@ -26,6 +26,8 @@ import com.everybuy.mobile.ui.auth.AuthScreen
 import com.everybuy.mobile.ui.auth.AuthViewModel
 import com.everybuy.mobile.ui.auth.parseAuthDeepLink
 import com.everybuy.mobile.ui.theme.EverybuyTheme
+import com.everybuy.mobile.ui.theme.ThemeAppearance
+import com.everybuy.mobile.ui.theme.resolveThemeAppearance
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -53,18 +55,21 @@ class MainActivity : ComponentActivity() {
             val viewModel: AuthViewModel = hiltViewModel()
             val state by viewModel.state.collectAsState()
             val theme by viewModel.theme.collectAsState(initial = AppTheme.SYSTEM)
+            val amoledDarkMode by viewModel.amoledDarkMode.collectAsState(initial = false)
             val font by viewModel.font.collectAsState(initial = AppFont.SYSTEM)
-            EverybuyTheme(theme = theme, font = font) {
-                SystemBars(dark = theme.isDark())
+            EverybuyTheme(theme = theme, amoledDarkMode = amoledDarkMode, font = font) {
+                SystemBars(dark = resolveThemeAppearance(theme, amoledDarkMode, isSystemInDarkTheme()) != ThemeAppearance.LIGHT)
                 AuthScreen(
                     state = state,
                     theme = theme,
+                    amoledDarkMode = amoledDarkMode,
                     font = font,
                     signIn = viewModel::signIn,
                     verifyTotp = viewModel::verifyTotp,
                     retrySession = { viewModel.restore() },
                     signOut = { viewModel.signOut() },
                     setTheme = { viewModel.setTheme(it) },
+                    setAmoledDarkMode = { viewModel.setAmoledDarkMode(it) },
                     setFont = { viewModel.setFont(it) },
                     deepLink = deepLink,
                     onDeepLinkHandled = {
@@ -95,11 +100,4 @@ class MainActivity : ComponentActivity() {
         const val LIGHT_SCRIM = 0xE6FFFFFF.toInt()
         const val DARK_SCRIM = 0x801B1B1B.toInt()
     }
-}
-
-@Composable
-private fun AppTheme.isDark(): Boolean = when (this) {
-    AppTheme.SYSTEM -> isSystemInDarkTheme()
-    AppTheme.LIGHT -> false
-    AppTheme.DARK, AppTheme.AMOLED -> true
 }
