@@ -101,11 +101,8 @@ fun MoreBottomSheet(
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
                             .clickable {
-                                scope.launch {
-                                    sheetState.hide()
-                                    onDismiss()
-                                    onNavigate(entry.route)
-                                }
+                                onDismiss()
+                                onNavigate(entry.route)
                             }
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
