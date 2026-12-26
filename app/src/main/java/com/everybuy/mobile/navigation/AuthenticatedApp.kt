@@ -1,10 +1,13 @@
 package com.everybuy.mobile.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -232,9 +235,16 @@ fun AuthenticatedApp(
     val shellHeaderHeight = ShellHeaderContentHeight + with(LocalDensity.current) {
         shellInsets.getTop(this).toDp()
     }
+    val animationsEnabled = rememberSystemAnimationsEnabled()
+    val chromeDurationMs = if (animationsEnabled) SETTINGS_SHARED_AXIS_DURATION_MS else REDUCED_MOTION_DURATION_MS
+    val bottomChromeHeight by animateDpAsState(
+        targetValue = if (showChrome && !useRail) 80.dp else 0.dp,
+        animationSpec = tween(chromeDurationMs, easing = SharedAxisEasing),
+        label = "bottomChromeHeight",
+    )
     CompositionLocalProvider(
         LocalAppHazeState provides hazeState,
-        LocalBottomChromeHeight provides if (showChrome && !useRail) 80.dp else 0.dp,
+        LocalBottomChromeHeight provides bottomChromeHeight,
         LocalNavigationRailVisible provides useRail,
         LocalShellRefreshing provides refreshReporter,
     ) {
@@ -283,13 +293,23 @@ fun AuthenticatedApp(
                         updateViewModel = updateViewModel,
                     )
                     if (destination != null) {
-                        ShellHeader(
-                            title = shellTitle,
-                            onBack = shellBack,
-                            refreshing = shellRefreshing,
-                            onProfile = { navController.navigate("settings") },
+                        Crossfade(
+                            targetState = destination.route,
+                            animationSpec = tween(chromeDurationMs, easing = SharedAxisEasing),
                             modifier = Modifier.align(Alignment.TopCenter),
-                        )
+                            label = "shellHeaderRail",
+                        ) { route ->
+                            ShellHeader(
+                                title = screenTitleFor(route),
+                                onBack = if (route !in mainRoutes) {
+                                    { navController.popBackStack() }
+                                } else {
+                                    null
+                                },
+                                refreshing = shellRefreshing,
+                                onProfile = { navController.navigate("settings") },
+                            )
+                        }
                     }
                 }
             }
@@ -312,20 +332,33 @@ fun AuthenticatedApp(
                     updateViewModel = updateViewModel,
                 )
                 if (destination != null) {
-                    ShellHeader(
-                        title = shellTitle,
-                        onBack = shellBack,
-                        refreshing = shellRefreshing,
-                        onProfile = { navController.navigate("settings") },
+                    Crossfade(
+                        targetState = destination.route,
+                        animationSpec = tween(chromeDurationMs, easing = SharedAxisEasing),
                         modifier = Modifier.align(Alignment.TopCenter),
-                    )
+                        label = "shellHeader",
+                    ) { route ->
+                        ShellHeader(
+                            title = screenTitleFor(route),
+                            onBack = if (route !in mainRoutes) {
+                                { navController.popBackStack() }
+                            } else {
+                                null
+                            },
+                            refreshing = shellRefreshing,
+                            onProfile = { navController.navigate("settings") },
+                        )
+                    }
                 }
-                if (showChrome) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                    ) {
+                AnimatedVisibility(
+                    visible = showChrome,
+                    enter = fadeIn(tween(chromeDurationMs, easing = SharedAxisEasing)),
+                    exit = fadeOut(tween(chromeDurationMs, easing = SharedAxisEasing)),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(),
+                ) {
+                    Box(Modifier.fillMaxWidth()) {
                         Box(
                             Modifier
                                 .matchParentSize()
@@ -524,13 +557,14 @@ private fun String?.isSettingsRoute(): Boolean = this == "settings" || this?.sta
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisEnter(
     animationsEnabled: Boolean,
     offsetPx: Int,
-    durationMs: Int = SHARED_AXIS_DURATION_MS,
+    durationMs: Int = SETTINGS_SHARED_AXIS_DURATION_MS,
 ): EnterTransition =
     if (animationsEnabled) {
+        val fadeOutMs = durationMs / 3
         slideInHorizontally(
             animationSpec = tween(durationMs, easing = SharedAxisEasing),
             initialOffsetX = { offsetPx },
-        ) + fadeIn(tween(durationMs, easing = SharedAxisEasing))
+        ) + fadeIn(tween(durationMs - fadeOutMs, delayMillis = fadeOutMs, easing = SharedAxisEasing))
     } else {
         fadeIn(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -538,13 +572,13 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisEnter(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisExit(
     animationsEnabled: Boolean,
     offsetPx: Int,
-    durationMs: Int = SHARED_AXIS_DURATION_MS,
+    durationMs: Int = SETTINGS_SHARED_AXIS_DURATION_MS,
 ): ExitTransition =
     if (animationsEnabled) {
         slideOutHorizontally(
             animationSpec = tween(durationMs, easing = SharedAxisEasing),
             targetOffsetX = { -offsetPx },
-        ) + fadeOut(tween(durationMs, easing = SharedAxisEasing))
+        ) + fadeOut(tween(durationMs / 3, easing = SharedAxisEasing))
     } else {
         fadeOut(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -552,13 +586,14 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisExit(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopEnter(
     animationsEnabled: Boolean,
     offsetPx: Int,
-    durationMs: Int = SHARED_AXIS_DURATION_MS,
+    durationMs: Int = SETTINGS_SHARED_AXIS_DURATION_MS,
 ): EnterTransition =
     if (animationsEnabled) {
+        val fadeOutMs = durationMs / 3
         slideInHorizontally(
             animationSpec = tween(durationMs, easing = SharedAxisEasing),
             initialOffsetX = { -offsetPx },
-        ) + fadeIn(tween(durationMs, easing = SharedAxisEasing))
+        ) + fadeIn(tween(durationMs - fadeOutMs, delayMillis = fadeOutMs, easing = SharedAxisEasing))
     } else {
         fadeIn(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -566,13 +601,13 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopEnter
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.sharedAxisPopExit(
     animationsEnabled: Boolean,
     offsetPx: Int,
-    durationMs: Int = SHARED_AXIS_DURATION_MS,
+    durationMs: Int = SETTINGS_SHARED_AXIS_DURATION_MS,
 ): ExitTransition =
     if (animationsEnabled) {
         slideOutHorizontally(
             animationSpec = tween(durationMs, easing = SharedAxisEasing),
             targetOffsetX = { offsetPx },
-        ) + fadeOut(tween(durationMs, easing = SharedAxisEasing))
+        ) + fadeOut(tween(durationMs / 3, easing = SharedAxisEasing))
     } else {
         fadeOut(tween(REDUCED_MOTION_DURATION_MS))
     }
@@ -594,71 +629,24 @@ private fun NavGraph(
     updateViewModel: UpdateViewModel,
     modifier: Modifier,
 ) {
-    val animationsEnabled = remember { systemAnimationsEnabled() }
-    val settingsAnimationsEnabled = rememberSystemAnimationsEnabled()
+    val animationsEnabled = rememberSystemAnimationsEnabled()
     val offsetPx = with(LocalDensity.current) { SHARED_AXIS_OFFSET_DP.dp.roundToPx() }
     val enterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        {
-            val settingsTransition = betweenSettingsScreens()
-            sharedAxisEnter(
-                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                offsetPx,
-                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-            )
-        }
+        { sharedAxisEnter(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) }
     val exitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-        {
-            val settingsTransition = betweenSettingsScreens()
-            sharedAxisExit(
-                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                offsetPx,
-                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-            )
-        }
+        { sharedAxisExit(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) }
     val popEnterTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        {
-            val settingsTransition = betweenSettingsScreens()
-            sharedAxisPopEnter(
-                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                offsetPx,
-                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-            )
-        }
+        { sharedAxisPopEnter(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) }
     val popExitTransitionValue: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-        {
-            val settingsTransition = betweenSettingsScreens()
-            sharedAxisPopExit(
-                if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                offsetPx,
-                if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-            )
-        }
+        { sharedAxisPopExit(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) }
     val predictiveEnterValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> EnterTransition =
-        { scope, _ ->
-            val settingsTransition = with(scope) { betweenSettingsScreens() }
-            with(scope) {
-                sharedAxisPopEnter(
-                    if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                    offsetPx,
-                    if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-                )
-            }
-        }
+        { scope, _ -> with(scope) { sharedAxisPopEnter(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) } }
     val predictiveExitValue: (AnimatedContentTransitionScope<NavBackStackEntry>, Int) -> ExitTransition =
-        { scope, _ ->
-            val settingsTransition = with(scope) { betweenSettingsScreens() }
-            with(scope) {
-                sharedAxisPopExit(
-                    if (settingsTransition) settingsAnimationsEnabled else animationsEnabled,
-                    offsetPx,
-                    if (settingsTransition) SETTINGS_SHARED_AXIS_DURATION_MS else SHARED_AXIS_DURATION_MS,
-                )
-            }
-        }
+        { scope, _ -> with(scope) { sharedAxisPopExit(animationsEnabled, offsetPx, SETTINGS_SHARED_AXIS_DURATION_MS) } }
     NavHost(
         navController,
         startDestination = "inventory",
-        modifier = modifier.background(MaterialTheme.colorScheme.surface),
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
         enterTransition = enterTransitionValue,
         exitTransition = exitTransitionValue,
         popEnterTransition = popEnterTransitionValue,
